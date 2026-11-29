@@ -14,14 +14,6 @@ TestCase {
 
     function init() {
         scene.frame = 0
-        for (let i = 0; i < 12; i++) {
-            const leaf = findChild(scene, "leaf" + i)
-            leaf.lifetime = 768
-            leaf.spawnOffset = 0
-            leaf.spawnY = 0.87
-            leaf.swirlPhase = 0
-            leaf.swirlTurns = 3
-        }
     }
 
     function test_wallpaper_loads_with_crisp_pixels() {
@@ -50,20 +42,20 @@ TestCase {
         scene.frame = 40
         const x = leaf.x, y = leaf.y, angle = leaf.rotation
         scene.frame = 41
-        verify(Math.abs(leaf.x - x) <= 2 * scene.pixel)
-        verify(Math.abs(leaf.y - y) <= scene.pixel)
+        verify(Math.abs(leaf.x - x) <= 8 * scene.pixel)
+        verify(Math.abs(leaf.y - y) <= 4 * scene.pixel)
         compare(leaf.rotation, angle)
     }
 
-    function test_leaves_stay_low_opaque_and_use_fine_pixels() {
+    function test_leaves_stay_at_the_bottom_and_keep_fine_opaque_pixels() {
         compare(scene.pixel, 2)
         for (const frame of [0, 384, 767]) {
             scene.frame = frame
             for (let i = 0; i < 12; i++) {
                 const leaf = findChild(scene, "leaf" + i)
                 compare(leaf.opacity, 1)
-                verify(leaf.y >= scene.height * 0.77)
-                verify(leaf.y < scene.height * 0.97)
+                verify(leaf.y >= scene.height * 0.78)
+                verify(leaf.y < scene.height)
             }
         }
     }
@@ -71,7 +63,7 @@ TestCase {
     function test_leaves_have_three_frames_and_varied_forms_and_hues() {
         const leaf = findChild(scene, "leaf0")
         const frames = []
-        for (const frame of [0, 3, 6]) {
+        for (const frame of [0, 4, 8]) {
             scene.frame = frame
             frames.push(JSON.stringify(leaf.rows))
         }
@@ -81,43 +73,76 @@ TestCase {
         verify(leaf.leafColor.toString() !== other.leafColor.toString())
     }
 
-    function test_leaf_spawn_changes_only_when_it_wraps() {
-        const leaf = findChild(scene, "leaf0")
-        scene.frame = 10
-        const spawnY = leaf.spawnY
-        const turns = leaf.swirlTurns
-        scene.frame = 11
-        compare(leaf.spawnY, spawnY)
-        compare(leaf.swirlTurns, turns)
-        scene.frame = 768
-        compare(leaf.cycle, 1)
-        verify(leaf.spawnY >= 0.84 && leaf.spawnY < 0.90)
-        verify(Math.abs(leaf.swirlTurns) >= 2 && Math.abs(leaf.swirlTurns) < 4)
+    function test_leaf_groups_repeat_exactly_at_the_video_boundary() {
+        function states(frame) {
+            scene.frame = frame
+            const result = []
+            for (let i = 0; i < 12; i++) {
+                const leaf = findChild(scene, "leaf" + i)
+                result.push(JSON.stringify([leaf.family, leaf.x, leaf.y, leaf.rows,
+                    leaf.leafColor.toString(), leaf.rotation]))
+            }
+            return result.sort().join(";")
+        }
+        const start = states(0)
+        verify(states(95) !== start, "The final frame must still advance normally")
+        compare(states(96), start)
+        compare(states(192), start)
     }
 
     function test_leftward_wind_has_varied_speeds_and_up_flat_down_paths() {
-        const leaf = findChild(scene, "leaf0")
-        const slow = findChild(scene, "leaf1")
-        leaf.lifetime = 576
-        slow.lifetime = 1152
-        scene.frame = 100
-        const fastX = leaf.x, slowX = slow.x
-        scene.frame = 108
-        verify(leaf.x < fastX && slow.x < slowX)
-        verify(fastX - leaf.x > slowX - slow.x)
+        const fast = findChild(scene, "leaf2"), slow = findChild(scene, "leaf0")
+        verify(fast.lifetime < slow.lifetime)
         compare(findChild(scene, "leaf0").verticalTrend, -1)
         compare(findChild(scene, "leaf1").verticalTrend, 0)
         compare(findChild(scene, "leaf2").verticalTrend, 1)
+    }
+
+    function test_leaf_travel_keeps_the_faster_clock_and_a_separate_tumble_clock() {
+        const leaf = findChild(scene, "leaf0")
+        scene.frame = 20
+        compare(leaf.phase, (45 + leaf.spawnOffset) % leaf.lifetime)
+        compare(leaf.animationFrame, Math.floor(20 / 4) % 3)
+    }
+
+    function test_four_leaves_travel_thirty_percent_faster_and_still_repeat() {
+        let fastCount = 0
+        for (let i = 0; i < 12; i++) {
+            const leaf = findChild(scene, "leaf" + i)
+            const expectedScale = leaf.family === 2 || leaf.family === 4 ? 1.3 : 1
+            compare(leaf.travelScale, expectedScale)
+            if (leaf.travelScale > 1) fastCount++
+            scene.frame = 0
+            const x = leaf.x, progress = leaf.windProgress
+            scene.frame = 8
+            const normalTravel = (scene.width + 2 * leaf.margin) * (leaf.windProgress - progress)
+            verify(Math.abs((x - leaf.x) - normalTravel * expectedScale) <= 2 * scene.pixel,
+                "Leaf " + i + ": actual=" + (x - leaf.x) + ", expected=" + normalTravel * expectedScale)
+        }
+        compare(fastCount, 4)
+    }
+
+    function test_leaf_paths_bend_visibly_within_the_video() {
+        const leaf = findChild(scene, "leaf1")
+        const heights = []
+        for (let frame = 0; frame < 96; frame++) {
+            scene.frame = frame
+            heights.push(leaf.y)
+        }
+        verify(Math.max(...heights) - Math.min(...heights) > scene.height * 0.08)
+        verify(Math.max(...heights.slice(1, -1)) > Math.max(heights[0], heights[95])
+                || Math.min(...heights.slice(1, -1)) < Math.min(heights[0], heights[95]),
+            "A leaf must visibly curve down then back up within twelve seconds")
     }
 
     function test_gusts_keep_leaves_moving_left_without_teleporting() {
         const leaf = findChild(scene, "leaf0")
         scene.frame = 0
         let x = leaf.x
-        for (let frame = 1; frame < 768; frame++) {
+        for (let frame = 1; frame < 96; frame++) {
             scene.frame = frame
             verify(leaf.x <= x)
-            verify(x - leaf.x <= 4 * scene.pixel)
+            verify(x - leaf.x <= 8 * scene.pixel)
             x = leaf.x
         }
     }
@@ -318,25 +343,37 @@ TestCase {
                 }
             }
         }
-        scene.frame = 14
+        scene.frame = 12
         compare(cables.offsetAt(0, 580), 5)
         compare(cables.offsetAt(0, 645), 5)
         compare(cables.offsetAt(0, 670), 5)
         compare(cables.offsetAt(1, 645), 5)
         compare(cables.offsetAt(1, 670), 5)
         compare(cables.offsetAt(2, 1444), 5)
-        scene.frame = 42
+        scene.frame = 36
         compare(cables.offsetAt(0, 580), -5)
-        scene.frame = 28
+        scene.frame = 24
         compare(cables.offsetAt(0, 322), 0)
         compare(cables.offsetAt(1, 322), 0)
         compare(cables.smooth, false)
         compare(cables.scale, scene.backgroundScale)
     }
 
+    function test_cables_do_not_jump_when_the_twelve_second_video_repeats() {
+        const cables = findChild(scene, "cableSway")
+        scene.frame = 95
+        const last = [0, 1, 2].map(wire => Array.from({length: 1672}, (_, col) => cables.offsetAt(wire, col)))
+        scene.frame = 0
+        for (let wire = 0; wire < 3; wire++) {
+            for (let col = 0; col < 1672; col++)
+                verify(Math.abs(cables.offsetAt(wire, col) - last[wire][col]) <= 1,
+                    "Video repeat must be a normal one-pixel step, not a reset mid-sway")
+        }
+    }
+
     function test_cable_sway_tapers_gently_toward_each_fixing() {
         const cables = findChild(scene, "cableSway")
-        scene.frame = 14
+        scene.frame = 12
         for (const span of [[0, 1160], [1218, 1671]]) {
             const wire = span[0] === 1218 ? 2 : 0
             const length = span[1] - span[0]

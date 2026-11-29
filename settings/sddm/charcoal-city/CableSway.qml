@@ -11,13 +11,14 @@ Canvas {
     transformOrigin: Item.TopLeft
 
     property real frame: 0
-    readonly property int wind: Math.round(20 * Math.sin(frame * Math.PI / 28))
+    // Two complete sway cycles fit the twelve-second baked video.
+    readonly property int wind: Math.round(20 * Math.sin(frame * Math.PI / 24))
     readonly property url artwork: Qt.resolvedUrl("background.png")
     readonly property url cleanPlate: Qt.resolvedUrl("cables-background-full.png")
     readonly property var guides: [
         [
             [0, 18], [50, 42], [100, 63], [150, 81], [200, 96], [250, 108],
-            [300, 118], [400, 133], [500, 141], [600, 144], [645, 144], [670, 143],
+            [300, 118], [400, 133], [500, 141], [550, 143], [580, 144], [600, 144], [645, 144], [670, 143],
             [700, 142], [750, 138], [800, 134], [850, 131], [900, 125], [950, 118],
             [1000, 109], [1060, 97], [1120, 82], [1160, 70]
         ],
@@ -61,6 +62,21 @@ Canvas {
         return false
     }
 
+    function inFitting(col, row, padding) {
+        for (const ellipse of [[505,140,4,5], [519,142,4,6], [519,156,3,5], [528,157,4,4]]) {
+            if (Math.pow((col - ellipse[0]) / (ellipse[2] + padding), 2)
+                    + Math.pow((row - ellipse[1]) / (ellipse[3] + padding), 2) <= 1) return true
+        }
+        const strap = [[507,143], [507,148], [505,152], [501,155]]
+        for (let i = 1; i < strap.length; i++) {
+            const a = strap[i - 1], b = strap[i]
+            const dx = b[0] - a[0], dy = b[1] - a[1]
+            const t = Math.max(0, Math.min(1, ((col - a[0]) * dx + (row - a[1]) * dy) / (dx * dx + dy * dy)))
+            if (Math.hypot(col - a[0] - t * dx, row - a[1] - t * dy) <= 1.5 + padding) return true
+        }
+        return false
+    }
+
     function guideY(wire, col) {
         const points = guides[wire]
         for (let i = 1; i < points.length; i++) {
@@ -81,6 +97,8 @@ Canvas {
             ctx.scale(1 / Screen.devicePixelRatio, 1 / Screen.devicePixelRatio)
             ctx.drawImage(artwork, 0, 720, width, height, 0, 0, width, height)
             const source = ctx.getImageData(0, 0, width, height).data
+            ctx.drawImage(cleanPlate, 0, 0)
+            const clean = ctx.getImageData(0, 0, width, height).data
             ctx.restore()
             const bands = []
             const result = [[], [], []]
@@ -98,25 +116,37 @@ Canvas {
                     }
                     previous = center
                     // Include the pale fringe without moving the neighboring facade with the wire.
-                    let top = center - 4
-                    for (let row = top; row <= center + 5; row++) {
-                        if (row === center + 5 || behindLamp(col, row)) {
+                    let top = Math.min(center, Math.round(guide)) - 4
+                    const bottom = Math.max(center, Math.round(guide)) + 5
+                    for (let row = top; row <= bottom; row++) {
+                        if (row === bottom || behindLamp(col, row)) {
                             if (row > top) bands.push({x: col, y: top, height: row - top})
                             top = row + 1
                         }
                     }
-                    const above = ((center - 4) * width + col) * 4
-                    const below = ((center + 4) * width + col) * 4
-                    const background = (source[above + 1] + source[above + 2]
-                        + source[below + 1] + source[below + 2]) / 4
-                    for (let row = center - 2; row <= center + 2; row++) {
-                        const i = (row * width + col) * 4
-                        const shade = (source[i + 1] + source[i + 2]) / 2
-                        if (!behindLamp(col, row) && (row === center || (shade < 120 && shade < background - 5))) {
-                            result[wire].push({x: col, y: row,
-                                color: Qt.rgba(source[i] / 255, source[i + 1] / 255, source[i + 2] / 255, 1)})
-                            count++
-                        }
+                    // Keep architectural edges out of the moving wire silhouette.
+                    const i = (center * width + col) * 4
+                    const firstRow = Math.round(guide)
+                    for (let row = firstRow; row <= firstRow + 1; row++) {
+                        if (behindLamp(col, row)) continue
+                        result[wire].push({x: col, y: row,
+                            color: Qt.rgba(source[i] / 255, source[i + 1] / 255, source[i + 2] / 255, row === firstRow ? 1 : 0.55)})
+                        count++
+                    }
+                }
+            }
+            // Move the complete fittings, including the strap outside the narrow wire bands.
+            for (let col = 499; col <= 534; col++) {
+                for (let row = 133; row <= 164; row++) {
+                    if (!inFitting(col, row, 1)) continue
+                    bands.push({x: col, y: row, height: 1})
+                    const i = (row * width + col) * 4
+                    const difference = Math.abs(source[i] - clean[i]) + Math.abs(source[i + 1] - clean[i + 1])
+                        + Math.abs(source[i + 2] - clean[i + 2])
+                    if (inFitting(col, row, 0) && difference > 30) {
+                        result[0].push({x: col, y: row,
+                            color: Qt.rgba(source[i] / 255, source[i + 1] / 255, source[i + 2] / 255, 1)})
+                        count++
                     }
                 }
             }

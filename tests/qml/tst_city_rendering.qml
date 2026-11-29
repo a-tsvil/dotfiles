@@ -73,4 +73,22 @@ TestCase {
         for (let i = 0; i < pixels.length; i += 4)
             verify(pixels[i] < pixels[i + 1] && pixels[i] < pixels[i + 2], "Sky sample contains red glow")
     }
+
+    function test_cable_fittings_include_the_strap_between_the_wires() {
+        const cables = findChild(scene, "cableSway")
+        verify(cables.erasures.some(band => band.x === 506 && band.y <= 149 && band.y + band.height > 149),
+            "The original hanging strap must be erased along with the wire")
+        verify(cables.strokes[0].some(pixel => pixel.x === 506 && pixel.y === 149),
+            "The hanging strap must move with the upper cable instead of leaving a fragment")
+    }
+
+    function test_cables_do_not_pick_up_dark_window_frame_blocks() {
+        const cables = findChild(scene, "cableSway")
+        for (let wire = 0; wire < 2; wire++) {
+            for (let col = 540; col <= 610; col++) {
+                const pixels = cables.strokes[wire].filter(pixel => pixel.x === col)
+                compare(pixels.length, 2, "Wire must stay thin where it crosses a building frame")
+            }
+        }
+    }
 }

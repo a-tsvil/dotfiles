@@ -97,41 +97,35 @@ Item {
             id: leaf
             required property int index
             objectName: "leaf" + index
-            property int lifetime: 384 + Math.floor(Math.random() * 384)
-            property int spawnOffset: Math.floor(Math.random() * lifetime)
-            readonly property int phase: (scene.frame + spawnOffset) % lifetime
-            readonly property int cycle: Math.floor((scene.frame + spawnOffset) / lifetime)
+            readonly property int family: index % 5
+            // Matching leaves exchange places every 96 frames without changing the flight speed.
+            readonly property int copies: family < 2 ? 3 : 2
+            readonly property int lifetime: copies * 216
+            readonly property int spawnOffset: Math.floor(index / 5) * 216 + family * 31
+            readonly property real phase: (scene.frame * 2.25 + spawnOffset) % lifetime
             readonly property real progress: phase / lifetime
-            readonly property int verticalTrend: index % 3 - 1
-            property real spawnY: 0.87
-            property real swirlPhase: 0
-            property real swirlTurns: 3
+            readonly property int verticalTrend: family % 3 - 1
+            readonly property real spawnY: 0.87 + family * 0.005
+            readonly property real swirlPhase: family * 2.1
+            readonly property real swirlTurns: (2 + family * 0.5) * (family % 2 ? -1 : 1)
             readonly property real angle: progress * swirlTurns * Math.PI * 2 + swirlPhase
             readonly property real windProgress: progress + Math.sin(progress * Math.PI)
                 * (0.012 * Math.sin(angle) + 0.004 * Math.sin(angle * 2.3))
+            readonly property real travelScale: family === 2 || family === 4 ? 1.3 : 1
             readonly property real margin: width + 12 * scene.pixel
-
-            function respawn() {
-                spawnY = 0.84 + Math.random() * 0.06
-                swirlPhase = Math.random() * Math.PI * 2
-                swirlTurns = (2 + Math.random() * 2) * (index % 2 ? -1 : 1)
-            }
-
-            Component.onCompleted: respawn()
-            onCycleChanged: respawn()
-            readonly property int animationFrame: Math.floor(phase / (3 + index % 3)) % 3
-            readonly property color leafColor: scene.leafHues[index % scene.leafHues.length]
-            readonly property var rows: scene.leafForms[index % scene.leafForms.length][animationFrame]
+            readonly property int animationFrame: Math.floor(scene.frame / (4 + family % 2 * 4)) % 3
+            readonly property color leafColor: scene.leafHues[family % scene.leafHues.length]
+            readonly property var rows: scene.leafForms[family % scene.leafForms.length][animationFrame]
 
             width: rows[0].length * scene.pixel
             height: rows.length * scene.pixel
-            x: Math.round(((scene.width + 2 * margin) * (1 - windProgress)
-                - margin) / scene.pixel) * scene.pixel
-            y: Math.round(scene.height * (spawnY + verticalTrend * 0.09 * (progress - 0.5)
-                + 0.009 * Math.sin(angle * 2.1)
-                + 0.004 * Math.sin(angle * 4.7 + swirlPhase)) / scene.pixel) * scene.pixel
+            x: Math.round((scene.width / 2 + (scene.width + 2 * margin)
+                * (0.5 - windProgress) * travelScale) / scene.pixel) * scene.pixel
+            y: Math.round(scene.height * (spawnY + verticalTrend * 0.04 * (progress - 0.5)
+                + 0.055 * Math.sin(angle)
+                + 0.012 * Math.sin(angle * 1.7 + swirlPhase)) / scene.pixel) * scene.pixel
             z: 2
-            rotation: index % 2 * 180
+            rotation: family % 2 * 180
 
             Repeater {
                 model: leaf.rows.length

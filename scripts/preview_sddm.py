@@ -39,7 +39,7 @@ TestCase {
         tryCompare(cables, "ready", true)
         verify(cables.inkCount >= 2500)
         verify(cables.erasures.length >= 2500)
-        compare(cables.erasures.filter(band => band.x === 580 && band.height === 9).length, 2,
+        compare(cables.erasures.filter(band => band.x === 580 && band.height >= 9).length, 2,
                 "Both original wire fringes must be covered by the clean background")
         for (let frame = 0; frame < 96; frame++) {
             scene.frame = frame
