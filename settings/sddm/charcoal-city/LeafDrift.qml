@@ -159,7 +159,7 @@ Item {
     Repeater {
         model: [
             {x: 544, y: 22, skyX: 531, skyY: 10, stem: "#012f3c"},
-            {x: 395, y: 154, skyX: 383, skyY: 143, stem: "#02323a"},
+            {x: 395, y: 154, skyX: 378, skyY: 137, stem: "#02323a"},
             {x: 1647, y: 237, skyX: 1635, skyY: 226, stem: "#002933"},
             {x: 58, y: 285, skyX: 65, skyY: 277, stem: "#000a0f"},
             {x: 41, y: 294, skyX: 27, skyY: 282, stem: "#002a32"}
