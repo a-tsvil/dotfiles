@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 
 Item {
     id: lights
@@ -41,10 +42,14 @@ Item {
                 if (!isImageLoaded(artwork) || !isImageLoaded(unlit)) return
                 const ctx = getContext("2d")
                 if (sampledPixels === null) {
+                    // Read both plates on the same native artwork grid, independent of display scale.
+                    ctx.save()
+                    ctx.scale(1 / Screen.devicePixelRatio, 1 / Screen.devicePixelRatio)
                     ctx.drawImage(artwork, x, y, width, height, 0, 0, width, height)
                     const pixels = ctx.getImageData(0, 0, width, height).data
                     ctx.drawImage(unlit, 0, 0)
                     const ambient = ctx.getImageData(0, 0, width, height).data
+                    ctx.restore()
                     const samples = []
                     for (let row = 0; row < height; row++) {
                         for (let col = 0; col < width; col++) {

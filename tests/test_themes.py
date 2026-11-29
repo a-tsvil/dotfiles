@@ -25,7 +25,7 @@ class PaletteTests(unittest.TestCase):
         self.assertEqual(colors, themes.BASE)
         for area in ('stow', 'settings'):
             for path in (ROOT / area).rglob('*'):
-                if path.is_file() and path.suffix != '.png':
+                if path.is_file() and path.suffix not in {'.png', '.mp4'}:
                     with self.subTest(path=path):
                         self.assertEqual(themes.render_file(path, colors), path.read_text())
 

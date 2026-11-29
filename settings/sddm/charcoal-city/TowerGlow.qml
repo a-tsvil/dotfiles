@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 
 Canvas {
     id: glow
@@ -31,8 +32,12 @@ Canvas {
         const ctx = getContext("2d")
         ctx.clearRect(0, 0, width, height)
         if (sampledPixels === null) {
+            // Canvas pixel reads use device pixels; sample the artwork at native resolution.
+            ctx.save()
+            ctx.scale(1 / Screen.devicePixelRatio, 1 / Screen.devicePixelRatio)
             ctx.drawImage(artwork, 536, 136, width, height, 0, 0, width, height)
             sampledPixels = ctx.getImageData(0, 0, width, height).data
+            ctx.restore()
             ctx.clearRect(0, 0, width, height)
         }
         const pixels = sampledPixels

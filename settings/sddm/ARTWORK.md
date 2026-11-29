@@ -1,5 +1,7 @@
 # Charcoal City artwork
 
+The SDDM runtime now plays the fully composited `background.mp4` instead of executing these authoring overlays. This preserves the approved artwork and alignment across screen scales. The camera source clock is accelerated by 1.2× before baking; other animation clocks are unchanged.
+
 Only the final runtime assets are shipped with the theme. Earlier smoke sheets and the short-span cable plate mentioned below are archived locally under `local/sddm-previews/source-artwork/`.
 
 ## Smoke pixel cleanup
@@ -65,7 +67,7 @@ Window off states now use four generated unlit patches with surrounding frames, 
 
 The isolated highest puff in smoke pose 10 was removed using built-in imagegen. Only its upper 486×186 patch was copied into the atlas, preserving all main plume pixels and the other eleven poses. The cleared patch has no visible alpha (maximum alpha 1/255).
 
-The camera visor uses a 32×32 native QML Canvas at wallpaper coordinate (1404,160). Only luminous cyan face pixels in the lens region are recolored, with an intensity gate excluding the surrounding teal sky and a chroma gate excluding neutral metal. The original pixel geometry and colors remain at full brightness; a sine-squared pulse fades to 35% and returns over five seconds once per 16-second cycle. No bitmap changes are needed.
+The camera visor uses a 32×32 native QML Canvas at wallpaper coordinate (1404,160). Only luminous cyan face pixels in the lens region are recolored, with an intensity gate excluding the surrounding teal sky and a chroma gate excluding neutral metal. The original pixel geometry and colors remain at full brightness; a sine-squared pulse fades to 35% and returns over 4⅙ seconds once per 13⅓-second cycle (20% faster than the original timing). No bitmap changes are needed.
 
 The cable animation follows the two foreground cables across the lower scene, from the left edge to their pipe fixings, plus the visible continuation from the right-hand fixing to the right edge. The source wire colors and shapes are sampled from the unchanged wallpaper. Nine-pixel background bands cover each original wire core and its pale antialiased fringe before the sampled ink is redrawn with a squared-sine spatial envelope. Both ends remain fixed; the centers move by at most five native pixels in whole-pixel steps, on one shared 7-second wind cycle so parallel cables always move together. The spatial taper flattens toward each fixing, keeping the nearest portions still. The background wall pipes at x645–670 do not anchor the cables or interrupt their movement. The main spans run continuously from x0 to x1160; the separate right-hand section runs from x1218 to x1671. A mask keeps moving wires behind the streetlamp arm. `cables-background-full.png` is a 1672×221 crop at (0,720) of the full-length imagegen clean plate; only narrow strips under the original cable pixels are used. The preceding short-span plate remains in `cables-background.png`.
 

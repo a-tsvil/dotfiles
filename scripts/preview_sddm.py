@@ -15,6 +15,7 @@ def main():
         work = Path(directory)
         harness = work / 'tst_capture.qml'
         harness.write_text('''import QtQuick
+import QtQuick.Window
 import QtTest
 import "%s"
 
@@ -48,12 +49,17 @@ TestCase {
                 const spill = lamp.sampledPixels.find(p => p.weight > 0.99
                     && p.r > p.g + 20 && p.offB > p.b + 30 && p.b < 140)
                 verify(spill !== undefined, "The dim state needs a cool ambient background")
-                tryVerify(() => lamp.getContext("2d").getImageData(spill.x, spill.y, 1, 1).data[2] > spill.b + 10,
+                tryVerify(() => lamp.getContext("2d").getImageData(
+                    Math.floor((spill.x + 0.5) * Screen.devicePixelRatio),
+                    Math.floor((spill.y + 0.5) * Screen.devicePixelRatio), 1, 1).data[2] > spill.b + 10,
                     5000, "Dimming must reveal ambient blue instead of multiplying it toward black")
             }
-            const shot = grabImage(scene)
-            compare(shot.width, 1672)
-            shot.save("%s/frame-" + String(frame).padStart(3, "0") + ".png")
+            let saved = false
+            verify(scene.grabToImage(shot => {
+                verify(shot.saveToFile("%s/frame-" + String(frame).padStart(3, "0") + ".png"))
+                saved = true
+            }, Qt.size(scene.width, scene.height)))
+            tryVerify(() => saved)
         }
     }
 }
@@ -63,7 +69,8 @@ TestCase {
                        env=environment, check=True)
         assert len(list(work.glob('frame-*.png'))) == 96, 'Missing rendered frames'
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', '8',
-                        '-i', str(work / 'frame-%03d.png'), '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2',
+                        '-i', str(work / 'frame-%03d.png'),
+                        '-vf', 'scale=1672:941:flags=neighbor,pad=ceil(iw/2)*2:ceil(ih/2)*2',
                         '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p',
                         '-movflags', '+faststart', str(output)], check=True)
         closeup = output.with_stem(output.stem + '-tower')

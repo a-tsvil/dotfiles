@@ -21,6 +21,9 @@ for path in files:
         if path.suffix == '.png':
             assert path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n'), 'Invalid PNG signature'
             continue
+        if path.suffix == '.mp4':
+            assert path.read_bytes()[4:8] == b'ftyp', 'Invalid MP4 signature'
+            continue
         text = path.read_text()
         assert not re.search(r'/home/[\w.-]+/', text), 'Hard-coded user home'
         assert not re.search(r'(?i)(?:api[_-]?key|access[_-]?token|password)\s*[:=]\s*[\'\"][A-Za-z0-9_.-]{16,}', text), 'Possible embedded credential'

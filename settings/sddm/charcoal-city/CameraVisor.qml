@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 
 Canvas {
     id: visor
@@ -10,7 +11,7 @@ Canvas {
     transformOrigin: Item.TopLeft
 
     property real frame: 0
-    readonly property real phase: frame % 128
+    readonly property real phase: (frame * 1.2) % 128
     readonly property real pulse: phase >= 32 && phase <= 72
         ? Math.pow(Math.sin((phase - 32) * Math.PI / 40), 2) : 0
     readonly property real brightness: 1 - 0.65 * pulse
@@ -26,8 +27,12 @@ Canvas {
         const ctx = getContext("2d")
         ctx.clearRect(0, 0, width, height)
         if (sampledPixels === null) {
+            // Canvas pixel reads use device pixels; sample the artwork at native resolution.
+            ctx.save()
+            ctx.scale(1 / Screen.devicePixelRatio, 1 / Screen.devicePixelRatio)
             ctx.drawImage(artwork, 1404, 160, width, height, 0, 0, width, height)
             sampledPixels = ctx.getImageData(0, 0, width, height).data
+            ctx.restore()
             ctx.clearRect(0, 0, width, height)
         }
         const pixels = sampledPixels

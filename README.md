@@ -114,7 +114,7 @@ Applications are not restarted automatically. Reload Hyprland, restart Waybar an
 | Controls | Matching Rofi application launcher, player, Wi-Fi, Bluetooth, and confirmed power actions |
 | Hyprland | Orange active border, dim inactive border, 15px outer gaps, 5px inner gaps, 3px rounding, shared keybindings and animations |
 | Notifications / lock | Matching Dunst styling and a sharp pixel-art Hyprlock background; existing PAM authentication defaults |
-| Login | [Charcoal City SDDM preset](settings/sddm/README.md) with the same pixel-art wallpaper, drifting smoke, swaying cables, glowing lamps and windblown leaves; installed separately with administrator privileges |
+| Login | [Charcoal City SDDM preset](settings/sddm/README.md) with the complete pixel-art scene baked into a looping video for consistent HiDPI alignment; installed separately with administrator privileges |
 | Kitty | Charcoal Orange with distinct, higher-contrast ANSI hues, 85% background opacity, and IosevkaTerm Nerd Font at 14.5pt |
 | File listings | Orange directories, green executables, underlined symlinks, amber archives, dim logs/backups; only a small shell snippet is sourced |
 | Fastfetch | Standard information modules; colors inherit Kitty's palette |

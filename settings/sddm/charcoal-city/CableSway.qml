@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 
 Canvas {
     id: cables
@@ -75,8 +76,12 @@ Canvas {
         if (!isImageLoaded(artwork) || !isImageLoaded(cleanPlate)) return
         const ctx = getContext("2d")
         if (strokes === null) {
+            // Canvas pixel reads use device pixels; sample the artwork at native resolution.
+            ctx.save()
+            ctx.scale(1 / Screen.devicePixelRatio, 1 / Screen.devicePixelRatio)
             ctx.drawImage(artwork, 0, 720, width, height, 0, 0, width, height)
             const source = ctx.getImageData(0, 0, width, height).data
+            ctx.restore()
             const bands = []
             const result = [[], [], []]
             let count = 0

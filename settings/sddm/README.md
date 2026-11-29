@@ -1,36 +1,36 @@
 # Charcoal City login screen
 
-This is a separate preset using the installed `sddm-astronaut-theme` and its Sakura login layout. The original theme stays intact. An 8 FPS clock drives opaque autumn leaves to the left at varied speeds, with upward, level and downward drift, gentle gusts and small irregular eddies near the bottom edge. Entry heights and swirl settings randomize on each re-entry. Each leaf has three tumble frames, four silhouettes, eight hues and fine pixel detail. Tower lights and the other rooftops’ red beacons fade fully dark between pulses in a six-second cycle, with staggered timing. The background is the unchanged pixel-art desktop wallpaper, rendered without smoothing. Beacon glow in the static image is covered by nearby sky samples within the QML scene. Artwork prompts are in [ARTWORK.md](ARTWORK.md).
+The login screen uses the installed `sddm-astronaut-theme` Sakura layout with a single looping video background. All scene layers are baked into `charcoal-city/background.mp4`: smoke, tower glow, camera visor, streetlamp, walkway lights, windows, cables and autumn leaves. SDDM plays the approved 12-second, 8 FPS H.264 clip; it does not execute the scene's Canvas overlays. The whole image scales and crops together on HiDPI and differently sized displays.
 
-Requires the Qt 6 SDDM greeter and Astronaut at `/usr/share/sddm/themes/sddm-astronaut-theme`. This system-wide preset is separate from the home-directory deployer and palette switcher.
+Requires Qt 6 SDDM, Astronaut at `/usr/share/sddm/themes/sddm-astronaut-theme`, and the Qt Multimedia FFmpeg backend (`qt6-multimedia-ffmpeg` on Arch). Video playback uses Astronaut's existing player and infinite-loop setting. Login fields, session selection and authentication stay upstream.
 
-Animation work is staged for video review. Stage 1 adds a stronger cyan glow that travels through the tower’s three light strips: 6 seconds from bottom to top, then 6 seconds back down. Pale cyan highlights and stepped halos make the moving light visible at full-scene size. Stage 2 adds a warm incandescent glow to the curved foreground streetlamp: one quick dimming tick, 2 seconds lit, a double tick, then 4 seconds lit before repeating. Each tick lasts 125 milliseconds. Stage 3 uses 12 pixel-art smoke sprite poses with a thin translucent outer fringe: the approved nine poses plus three detailed in-between poses. The main cloud body advances every 250 milliseconds in a 2.25-second loop. Each near-identical body/wisp pair splits that hold into two 125-millisecond poses, avoiding pauses at the added frames. White matte specks and enclosed pinholes have been repaired while retaining the cloud silhouettes. A small clean-sky patch covers the painted plume; the original roof and vent remain in place. All effects use the existing 8 FPS clock and unsmoothed pixels. Stage 4 switches four distant window groups on and off independently, with 40–71-second cycles and at least 14 seconds in either state. Unlit artwork patches match neighboring dark glass, frames and sills and remove the local amber spill. Their outer masonry edges are feathered into the original facade. Stage 5 gives the camera visor a five-second cyan dim-and-return pulse every 16 seconds, with a 35% minimum brightness and an 11-second steady interval. The pixel mask follows the luminous face while preserving the housing. Stage 6 gently sways the two foreground cables across their visible lengths, including the continuation to the right of the pipe-mounted fixing. Their ends stay fixed while their centers move by up to five native pixels, together on a shared 7-second wind cycle. A squared-sine taper reduces movement gradually toward the span ends. The wall pipes in the middle are background details: the cables sway continuously past them. The original wire pixels move in whole-pixel steps over narrow restored background strips.
+Hyprlock uses the matching `background.png` still image, with blur disabled and the existing PAM setup. Its image backgrounds [do not support animation](https://wiki.hypr.land/hypr-ecosystem/user/hyprlock/#general-remarks).
 
-Stage 7 adds slow brightness oscillation to the two amber walkway lamps. Each uses an eight-second cycle between 45% and 105% brightness, with a three-second offset between them. The second lamp also blinks three times near the middle of each loop: 125-millisecond dips at 3.5, 4 and 4.625 seconds, with uneven gaps. Their original pixel detail and warm reflected light animate together. Dim states blend toward cool unlit glass and railings, retaining ambient color instead of darkening the amber pixels toward black. Cool architecture outside the light spill stays unchanged.
+The QML scene and native assets remain in the repository for authoring and rebaking. Their full source timelines are longer than the shipped clip; playback repeats the same baked frames. The camera's source clock runs 20% faster than the original: a 13⅓-second cycle with a 4⅙-second dim-and-return pulse. The second walkway lamp has three unevenly spaced 125-millisecond blinks near the middle of its eight-second cycle. Artwork and editing prompts are in [ARTWORK.md](ARTWORK.md).
 
-Render a 12-second preview of the current QML scene, plus tower, streetlamp, smoke, background-window, camera, cable and walkway-light close-ups (requires Qt 6 QtTest and FFmpeg):
+Render a new video and close-ups using QtTest and FFmpeg, then replace the runtime clip after reviewing it:
 
 ```sh
-python scripts/preview_sddm.py /tmp/charcoal-city.mp4
+QT_SCALE_FACTOR=1 python scripts/preview_sddm.py /tmp/charcoal-city.mp4
+cp /tmp/charcoal-city.mp4 settings/sddm/charcoal-city/background.mp4
 ```
 
-The preview captures the animated artwork without the Astronaut login form and does not install or activate the theme.
+The renderer captures the complete scene without the login form. It uses item captures and normalizes their resolution, avoiding cropped HiDPI screenshots.
 
-The home-directory deployer also sets the pixel-art desktop wallpaper and a matching static Hyprlock background, with blur disabled. Hyprlock keeps its existing PAM authentication setup. The full scene animates in SDDM; Hyprlock uses the shared still image. Hyprlock supports still image backgrounds, [without image animation](https://wiki.hypr.land/hypr-ecosystem/user/hyprlock/#general-remarks), so the QML animation is limited to the login screen.
-
-Copy the preset from the repository root:
+Back up the existing installed theme, then copy the preset from the repository root:
 
 ```sh
-sudo cp -r settings/sddm/charcoal-city /usr/share/sddm/themes/
+sudo cp -a settings/sddm/charcoal-city/. /usr/share/sddm/themes/charcoal-city/
 sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/charcoal-city
 ```
 
-After checking the preview, back up `/etc/sddm.conf` and change only its `[Theme]` section's `Current` entry to `charcoal-city`. Existing DPI, input and authentication settings should remain as they are. Activation takes effect at the next login screen; restarting SDDM closes the current desktop session.
+The preset uses an absolute video path under that installation directory. For a fresh installation, back up `/etc/sddm.conf` and set only `[Theme]` → `Current=charcoal-city`. Preserve existing DPI, input and authentication settings. The update appears at the next login screen; restarting SDDM closes the current desktop session.
 
-To revert, change `Current` back to `sddm-astronaut-theme`. Its selected Sakura preset is untouched.
+To revert, change `Current` back to `sddm-astronaut-theme`. Its Sakura preset is untouched.
 
-Run the motion checks without opening desktop windows:
+Run source-animation, HiDPI sampling and video decode/loop checks:
 
 ```sh
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /usr/lib/qt6/bin/qmltestrunner -input tests/qml
+QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_SCALE_FACTOR=2 /usr/lib/qt6/bin/qmltestrunner -input tests/qml
 ```

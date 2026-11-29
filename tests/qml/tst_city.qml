@@ -275,21 +275,21 @@ TestCase {
 
     function test_camera_visor_dims_slowly_and_keeps_a_long_steady_interval() {
         const visor = findChild(scene, "cameraVisor")
-        for (const frame of [0, 31, 32, 72, 100, 127, 128]) {
-            scene.frame = frame
+        for (const phase of [0, 31, 32, 72, 100, 127, 128]) {
+            scene.frame = phase / 1.2
             compare(visor.brightness, 1)
         }
-        scene.frame = 52
+        scene.frame = 52 / 1.2
         verify(Math.abs(visor.brightness - 0.35) < 0.0001)
         let previous = 1, steadyFrames = 0
-        for (let frame = 0; frame <= 128; frame++) {
+        for (let frame = 0; frame <= 128 / 1.2; frame++) {
             scene.frame = frame
             verify(visor.brightness >= 0.3499 && visor.brightness <= 1)
-            verify(Math.abs(visor.brightness - previous) < 0.052)
+            verify(Math.abs(visor.brightness - previous) < 0.062)
             if (visor.brightness === 1) steadyFrames++
             previous = visor.brightness
         }
-        verify(steadyFrames >= 88)
+        verify(steadyFrames >= 73)
         compare(visor.smooth, false)
         compare(visor.scale, scene.backgroundScale)
         const point = visor.mapToItem(scene, 0, 0)

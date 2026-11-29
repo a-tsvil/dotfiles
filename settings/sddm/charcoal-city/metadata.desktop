@@ -1,11 +1,11 @@
 [SddmGreeterTheme]
 Name=Charcoal City
-Description=Pixel-art city with drifting smoke, swaying cables, glowing lights and autumn leaves
+Description=Pixel-art city animation played as a single looping video
 Author=Charcoal Orange dotfiles
 Website=https://github.com/Keyitdev/sddm-astronaut-theme
 License=GPL-3.0-or-later
 Type=sddm-theme
-Version=1.1
+Version=1.2
 ConfigFile=theme.conf
 MainScript=Main.qml
 Theme-Id=charcoal-city
