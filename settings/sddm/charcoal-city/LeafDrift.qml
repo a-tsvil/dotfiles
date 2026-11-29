@@ -5,6 +5,7 @@ Item {
     clip: true
 
     property real frame: 0
+    property bool animated: true
     readonly property real pixel: Math.max(1, Math.round(width / 960))
     readonly property real backgroundScale: Math.max(width / 1672, height / 941)
 
@@ -35,9 +36,58 @@ Item {
 
     Timer {
         interval: 125
-        running: scene.visible
+        running: scene.visible && scene.animated
         repeat: true
         onTriggered: scene.frame += 1
+    }
+
+    WindowLights {
+        frame: scene.frame
+        scale: scene.backgroundScale
+        x: (scene.width - width * scale) / 2
+        y: (scene.height - height * scale) / 2
+    }
+
+    WalkwayLights {
+        frame: scene.frame
+        scale: scene.backgroundScale
+        x: (scene.width - width * scale) / 2
+        y: (scene.height - height * scale) / 2
+    }
+
+    TowerGlow {
+        frame: scene.frame
+        scale: scene.backgroundScale
+        x: (scene.width - 1672 * scale) / 2 + 536 * scale
+        y: (scene.height - 941 * scale) / 2 + 136 * scale
+    }
+
+    Smoke {
+        frame: scene.frame
+        scale: scene.backgroundScale
+        x: (scene.width - 1672 * scale) / 2 + 900 * scale
+        y: (scene.height - 941 * scale) / 2 + 160 * scale
+    }
+
+    StreetLamp {
+        frame: scene.frame
+        scale: scene.backgroundScale
+        x: (scene.width - 1672 * scale) / 2 + 930 * scale
+        y: (scene.height - 941 * scale) / 2 + 735 * scale
+    }
+
+    CableSway {
+        frame: scene.frame
+        scale: scene.backgroundScale
+        x: (scene.width - 1672 * scale) / 2
+        y: (scene.height - 941 * scale) / 2 + 720 * scale
+    }
+
+    CameraVisor {
+        frame: scene.frame
+        scale: scene.backgroundScale
+        x: (scene.width - 1672 * scale) / 2 + 1404 * scale
+        y: (scene.height - 941 * scale) / 2 + 160 * scale
     }
 
     Repeater {
