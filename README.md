@@ -6,6 +6,8 @@ Includes Waybar and its calendar/player/Wi-Fi/power controls, Rofi, Dunst, Hyprl
 
 Neovim configuration is maintained separately.
 
+[Watch the animated Charcoal City login background](settings/sddm/charcoal-city/background.mp4) — 12 seconds, 1672×942, H.264, about 1.2 MB. This is the final video used by SDDM; the login form is drawn separately.
+
 ## Install on another Arch machine
 
 The compositor configuration uses **Hyprland's Lua API**, tested with **Hyprland 0.57.2**. It cannot be loaded by releases that only support the older `.conf` syntax. The matching Hyprpaper configuration was tested with 0.8.5. See [tested versions](packages/tested-versions.txt).

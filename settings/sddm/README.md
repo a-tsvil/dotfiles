@@ -1,5 +1,7 @@
 # Charcoal City login screen
 
+[Watch the final baked background](charcoal-city/background.mp4) — 12 seconds, 1672×942, H.264, about 1.2 MB. The clip shows the animated scene; SDDM draws the login form separately.
+
 The login screen uses the installed `sddm-astronaut-theme` Sakura layout with a single looping video background. All scene layers are baked into `charcoal-city/background.mp4`: smoke, tower glow, camera visor, streetlamp, walkway lights, windows, cables and autumn leaves. SDDM plays the approved 12-second, 8 FPS H.264 clip; it does not execute the scene's Canvas overlays. The whole image scales and crops together on HiDPI and differently sized displays. Cable sway uses a six-second cycle so it completes twice per video loop without resetting mid-motion. Leaves travel at 2.25× the original speed, following visible curved gusts near the bottom of the screen; their pixel shapes and colors are preserved. Four of the twelve leaves travel another 30% faster horizontally. Staggered matching leaf groups and loop-aligned tumble frames make the twelve-second leaf animation seamless.
 
 Requires Qt 6 SDDM, Astronaut at `/usr/share/sddm/themes/sddm-astronaut-theme`, and the Qt Multimedia FFmpeg backend (`qt6-multimedia-ffmpeg` on Arch). Video playback uses Astronaut's existing player and infinite-loop setting. Login fields, session selection and authentication stay upstream.
