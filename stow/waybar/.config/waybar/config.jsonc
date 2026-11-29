@@ -168,8 +168,16 @@
     "group/settings": {
       "orientation": "inherit",
       "modules": [
+        "custom/theme",
         "custom/lock"
       ]
+    },
+    "custom/theme": {
+      "exec": "python3 \"$HOME/.config/waybar/scripts/theme-menu.py\" --status",
+      "return-type": "json",
+      "interval": 5,
+      "exec-on-event": false,
+      "on-click-release": "python3 \"$HOME/.config/waybar/scripts/theme-menu.py\""
     },
     "custom/lock": {
       "format": "󰌾",

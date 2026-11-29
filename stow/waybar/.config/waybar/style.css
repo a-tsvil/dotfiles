@@ -63,6 +63,7 @@ tooltip label {
 #custom-network,
 #power-profiles-daemon,
 #custom-battery,
+#custom-theme,
 #custom-lock {
   background: transparent;
   color: @text;
@@ -253,6 +254,7 @@ tooltip label {
 #custom-network:hover,
 #power-profiles-daemon:hover,
 #custom-battery:hover,
+#custom-theme:hover,
 #custom-lock:hover {
   background: #1b1c19;
   color: @accent;

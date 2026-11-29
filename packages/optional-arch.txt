@@ -8,3 +8,4 @@ slurp
 gpu-screen-recorder
 power-profiles-daemon
 nm-connection-editor
+openrgb

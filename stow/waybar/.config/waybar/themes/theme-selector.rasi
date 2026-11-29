@@ -1,0 +1,46 @@
+@import "controls.rasi"
+
+mainbox {
+    children: [ inputbar, message, listview, argb-actions ];
+}
+
+textbox-prompt-colon {
+    str: "󰏘";
+}
+
+listview {
+    lines: 6;
+    fixed-height: true;
+    expand: false;
+}
+
+argb-actions {
+    orientation: horizontal;
+    expand: false;
+    spacing: 8px;
+    padding: 12px 1px 6px;
+    border: 1px 0 0;
+    children: [ button-sync, button-manager ];
+}
+
+button-sync, button-manager {
+    margin: 1px 0 2px;
+    padding: 10px 8px;
+    border: 1px;
+    border-radius: 4px;
+    background-color: @selection;
+    text-color: @accent;
+    horizontal-align: 0.5;
+    vertical-align: 0.5;
+    cursor: pointer;
+}
+
+button-sync {
+    content: "Auto sync · Alt+A";
+    action: "kb-custom-1";
+}
+
+button-manager {
+    content: "Manage · Alt+M";
+    action: "kb-custom-2";
+}

@@ -23,7 +23,7 @@ configuration {
 window {
     location: northeast;
     anchor: northeast;
-    x-offset: 15px;
+    x-offset: -15px;
     /* Rofi starts below the reserved bar area; add the same 15px gap. */
     y-offset: 15px;
     width: 420px;

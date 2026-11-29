@@ -15,8 +15,9 @@ import tempfile
 import tomllib
 
 if __package__:
-    from . import themes
+    from . import argb, themes
 else:
+    import argb
     import themes
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -216,6 +217,11 @@ def deploy(home, selected, apply=False, theme=None, colors=None, theme_only=Fals
     if not theme_only:
         print('Review', home / '.config/hypr/hyprland.local.lua', 'before reloading Hyprland.')
     print('Reload Hyprland and restart themed applications to pick up color changes.')
+    if argb.preference(home).exists():
+        try:
+            argb.sync(palette)
+        except (ValueError, OSError, subprocess.SubprocessError) as error:
+            print('Desktop theme applied; ARGB sync failed:', error, file=sys.stderr)
     return backup
 
 
