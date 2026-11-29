@@ -93,8 +93,10 @@ The large amber window at the background tower’s right edge was replaced with 
 
 The cable cycle is six seconds so the twelve-second runtime video contains exactly two complete sways. The frame-95 to frame-0 transition is checked against the normal one-pixel movement limit; the movement range and fixed endpoints are unchanged.
 
-Leaf travel uses a 2.25× clock (another 50% faster than the previous 1.5× version), with an independent, loop-aligned sprite tumble clock. Spawn heights span 87–89% of the scene. Rising/level/falling trends combine with 2–4 curved sweeps per crossing and smaller eddies, keeping leaves near the bottom while making their bends visible within the twelve-second preview. Leaf shapes and colors are unchanged.
+Leaf travel uses a 2.25× clock (another 50% faster than the previous 1.5× version), with an independent, loop-aligned sprite tumble clock. Spawn heights span 90–92% of the scene. Rising/level/falling trends combine with 2–4 curved sweeps per crossing and smaller eddies, keeping leaves near the bottom while making their bends visible within the twelve-second preview. Leaf shapes and colors are unchanged.
 
 The twelve leaves form five staggered families: three copies each of two families and two copies each of three families. Copies are separated by exactly 96 video frames of travel; 24- or 36-second crossings preserve the faster drift without forcing a full-screen crossing every twelve seconds. Matching copies exchange places across the loop with identical paths, colors, poses and rotation. Random respawns are removed. Tumble periods are 12 or 24 frames, both exact divisors of 96. Tests compare the complete visible leaf state at frames 0, 96 and 192.
 
 Four leaves (families 2 and 4) extend their horizontal flight span by 30% about the screen center. This increases their on-screen horizontal speed by exactly 30%, with extra travel hidden beyond the screen edges, while preserving group timing and the seamless twelve-second repeat. Other leaves retain their approved speed, and all vertical paths and tumble timing stay unchanged.
+
+The final leaf paths are shifted downward by 3% of the scene height (about 28 native pixels), preserving their speed, curves and seamless repeat.

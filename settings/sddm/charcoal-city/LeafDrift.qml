@@ -105,7 +105,7 @@ Item {
             readonly property real phase: (scene.frame * 2.25 + spawnOffset) % lifetime
             readonly property real progress: phase / lifetime
             readonly property int verticalTrend: family % 3 - 1
-            readonly property real spawnY: 0.87 + family * 0.005
+            readonly property real spawnY: 0.90 + family * 0.005
             readonly property real swirlPhase: family * 2.1
             readonly property real swirlTurns: (2 + family * 0.5) * (family % 2 ? -1 : 1)
             readonly property real angle: progress * swirlTurns * Math.PI * 2 + swirlPhase

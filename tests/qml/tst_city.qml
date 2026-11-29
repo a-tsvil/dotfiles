@@ -49,12 +49,12 @@ TestCase {
 
     function test_leaves_stay_at_the_bottom_and_keep_fine_opaque_pixels() {
         compare(scene.pixel, 2)
-        for (const frame of [0, 384, 767]) {
+        for (let frame = 0; frame < 96; frame++) {
             scene.frame = frame
             for (let i = 0; i < 12; i++) {
                 const leaf = findChild(scene, "leaf" + i)
                 compare(leaf.opacity, 1)
-                verify(leaf.y >= scene.height * 0.78)
+                verify(leaf.y >= scene.height * 0.81)
                 verify(leaf.y < scene.height)
             }
         }
