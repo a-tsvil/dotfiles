@@ -86,8 +86,8 @@ Item {
     CameraVisor {
         frame: scene.frame
         scale: scene.backgroundScale
-        x: (scene.width - 1672 * scale) / 2 + 1404 * scale
-        y: (scene.height - 941 * scale) / 2 + 160 * scale
+        x: (scene.width - 1672 * scale) / 2 + 1238 * scale
+        y: (scene.height - 941 * scale) / 2 + 158 * scale
     }
 
     Repeater {
@@ -167,7 +167,7 @@ Item {
             height: width
             x: (scene.width - 1672 * scene.backgroundScale) / 2 + modelData.x * scene.backgroundScale - width / 2
             y: (scene.height - 941 * scene.backgroundScale) / 2 + modelData.y * scene.backgroundScale - height / 2
-            readonly property color color: "#ff6753"
+            readonly property color color: "#7d1c26"
             readonly property real brightness: Math.pow(Math.max(0, Math.sin(scene.frame * Math.PI / 24 + index * 2.1)), 2)
 
             Image {
@@ -198,7 +198,7 @@ Item {
                     width: parent.width * 3
                     height: width
                     color: parent.color
-                    opacity: 0.22
+                    opacity: 0.06
                 }
             }
         }

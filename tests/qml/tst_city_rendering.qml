@@ -30,10 +30,10 @@ TestCase {
 
     function test_masks_read_native_artwork_pixels_at_any_display_scale() {
         const camera = findChild(scene, "cameraVisor").sampledPixels
-        const cameraIndex = (15 * 32 + 14) * 4
-        compare(camera[cameraIndex], 187)
-        compare(camera[cameraIndex + 1], 248)
-        compare(camera[cameraIndex + 2], 248)
+        const cameraIndex = (13 * 32 + 17) * 4
+        compare(camera[cameraIndex], 190)
+        compare(camera[cameraIndex + 1], 255)
+        compare(camera[cameraIndex + 2], 255)
 
         const tower = findChild(scene, "towerGlow").sampledPixels
         const towerIndex = (10 * 64 + 17) * 4
@@ -56,8 +56,8 @@ TestCase {
         const camera = findChild(scene, "cameraVisor")
         tryVerify(() => {
             const pixels = camera.getContext("2d").getImageData(
-                Math.floor(14.5 * Screen.devicePixelRatio), Math.floor(15.5 * Screen.devicePixelRatio), 1, 1).data
-            return pixels[0] === 187 && pixels[1] === 248 && pixels[2] === 248
+                Math.floor(17.5 * Screen.devicePixelRatio), Math.floor(13.5 * Screen.devicePixelRatio), 1, 1).data
+            return pixels[0] === 190 && pixels[1] === 255 && pixels[2] === 255
         })
     }
 

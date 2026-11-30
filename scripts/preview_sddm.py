@@ -100,7 +100,7 @@ TestCase {
         print(windows)
         camera = output.with_stem(output.stem + '-camera')
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(output),
-                        '-vf', 'crop=140:140:1370:120,scale=700:700:flags=neighbor',
+                        '-vf', 'crop=140:140:1200:120,scale=700:700:flags=neighbor',
                         '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p',
                         '-movflags', '+faststart', str(camera)], check=True)
         print(camera)

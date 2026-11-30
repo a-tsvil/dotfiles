@@ -318,8 +318,8 @@ TestCase {
         compare(visor.smooth, false)
         compare(visor.scale, scene.backgroundScale)
         const point = visor.mapToItem(scene, 0, 0)
-        verify(Math.abs(point.x - ((scene.width - 1672 * visor.scale) / 2 + 1404 * visor.scale)) < 0.001)
-        verify(Math.abs(point.y - ((scene.height - 941 * visor.scale) / 2 + 160 * visor.scale)) < 0.001)
+        verify(Math.abs(point.x - ((scene.width - 1672 * visor.scale) / 2 + 1238 * visor.scale)) < 0.001)
+        verify(Math.abs(point.y - ((scene.height - 941 * visor.scale) / 2 + 158 * visor.scale)) < 0.001)
     }
 
     function test_cables_keep_their_attachments_fixed_with_small_pixel_steps() {
@@ -449,7 +449,7 @@ TestCase {
         for (const index of [3, 4]) {
             const light = findChild(scene, "towerLight" + index)
             verify(light !== null)
-            compare(light.color.toString(), "#ff6753")
+            compare(light.color.toString(), "#7d1c26")
             scene.frame = 0
             const initial = light.brightness
             scene.frame = 12

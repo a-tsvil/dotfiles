@@ -3,7 +3,7 @@
 Source: `amber-district-hl2-pixel.png` (1672 × 941).
 Final output: `amber-district-hl2-pixel-original-crop-3440x1440-sharp.png` (3440 × 1440).
 
-This export includes the tower-edge window removal and wall-panel blending correction from the current source image. It was rebuilt after those repairs; the earlier ultrawide export used the original, unrepaired source.
+This export includes the tower-edge wall-panel repair, localized camera relocation to the projecting rib, subdued antenna lights, and localized left-parapet/rooftop-enclosure cleanup from the current source image. It was rebuilt with the same crop and sharpening recipe after these edits.
 
 The original pixel-art wallpaper is enlarged with Lanczos3, center-cropped to the monitor resolution, and mildly sharpened in luminance. It retains the visible area of the original's centered cover rendering on a 3440 × 1440 display, within integer-pixel rounding. No generation, outpainting, or stretching to a different aspect ratio is involved. Resizing does not add new illustrated detail.
 
@@ -28,7 +28,7 @@ Run from this directory with libvips installed. Intermediate files are created i
 Original PNG SHA-256:
 
 ```text
-3aa4c2e47632b38bfd4abde47f65358936a55e5c298e2028f8d0bfa8a4d43313
+35d88e19faafbcf5a01a60513e52b2e1378fd89b942bec4fe5a78892b6bd0ab8
 ```
 
 Select the final export in a monitor-specific `wallpaper` block in `~/.config/hypr/hyprpaper.local.conf`; see `examples/hyprpaper.local.conf` at the repository root. The shared desktop fallback, lock screen, and login artwork continue to use the original image.

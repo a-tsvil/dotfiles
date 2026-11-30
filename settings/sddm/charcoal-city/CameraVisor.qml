@@ -30,7 +30,7 @@ Canvas {
             // Canvas pixel reads use device pixels; sample the artwork at native resolution.
             ctx.save()
             ctx.scale(1 / Screen.devicePixelRatio, 1 / Screen.devicePixelRatio)
-            ctx.drawImage(artwork, 1404, 160, width, height, 0, 0, width, height)
+            ctx.drawImage(artwork, 1238, 158, width, height, 0, 0, width, height)
             sampledPixels = ctx.getImageData(0, 0, width, height).data
             ctx.restore()
             ctx.clearRect(0, 0, width, height)
