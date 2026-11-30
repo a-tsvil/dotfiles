@@ -70,6 +70,7 @@ Item {
     }
 
     StreetLamp {
+        z: 1
         frame: scene.frame
         scale: scene.backgroundScale
         x: (scene.width - 1672 * scale) / 2 + 930 * scale

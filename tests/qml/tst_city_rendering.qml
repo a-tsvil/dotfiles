@@ -31,25 +31,25 @@ TestCase {
     function test_masks_read_native_artwork_pixels_at_any_display_scale() {
         const camera = findChild(scene, "cameraVisor").sampledPixels
         const cameraIndex = (13 * 32 + 17) * 4
-        compare(camera[cameraIndex], 190)
-        compare(camera[cameraIndex + 1], 255)
-        compare(camera[cameraIndex + 2], 255)
+        compare(camera[cameraIndex], 194)
+        compare(camera[cameraIndex + 1], 248)
+        compare(camera[cameraIndex + 2], 246)
 
         const tower = findChild(scene, "towerGlow").sampledPixels
         const towerIndex = (10 * 64 + 17) * 4
         compare(tower[towerIndex], 0)
-        compare(tower[towerIndex + 1], 58)
-        compare(tower[towerIndex + 2], 69)
+        compare(tower[towerIndex + 1], 64)
+        compare(tower[towerIndex + 2], 78)
 
         const lamp = findChild(scene, "walkwayLight0").sampledPixels.find(p => p.x === 41 && p.y === 26)
         verify(lamp !== undefined)
-        compare(lamp.r, 252)
-        compare(lamp.g, 248)
+        compare(lamp.r, 254)
+        compare(lamp.g, 250)
         compare(lamp.b, 249)
 
         const cable = findChild(scene, "cableSway").strokes[0].find(p => p.x === 600 && p.y === 144)
         verify(cable !== undefined)
-        compare(cable.color, Qt.rgba(0, 2 / 255, 2 / 255, 1))
+        compare(cable.color, Qt.rgba(2 / 255, 2 / 255, 3 / 255, 1))
     }
 
     function test_camera_overlay_matches_the_painted_lens_at_full_brightness() {
@@ -57,8 +57,34 @@ TestCase {
         tryVerify(() => {
             const pixels = camera.getContext("2d").getImageData(
                 Math.floor(17.5 * Screen.devicePixelRatio), Math.floor(13.5 * Screen.devicePixelRatio), 1, 1).data
-            return pixels[0] === 190 && pixels[1] === 255 && pixels[2] === 255
+            return pixels[0] === 194 && pixels[1] === 248 && pixels[2] === 246
         })
+    }
+
+    function test_streetlamp_spill_is_warm_translucent_and_fades_downward() {
+        const glow = findChild(scene, "streetLampGlow")
+        tryVerify(() => glow.available)
+        function pixel(x, y) {
+            return glow.getContext("2d").getImageData(
+                Math.floor((x + 0.5) * Screen.devicePixelRatio),
+                Math.floor((y + 0.5) * Screen.devicePixelRatio), 1, 1).data
+        }
+        tryVerify(() => pixel(120, 20)[3] > 0)
+        const center = pixel(120, 20)
+        verify(center[0] > center[1] && center[1] > center[2])
+        verify(center[3] > 60 && center[3] < 80, "The stronger spill must remain translucent")
+        verify(pixel(90, 35)[3] > 30, "The spill must reach the window glass")
+        verify(pixel(120, 69)[3] > 25, "The spill must remain visible at the cable")
+        verify(glow.parent.z > findChild(scene, "cableSway").z,
+               "Cable repainting must not cover the light")
+        compare(pixel(0, 20)[3], 0)
+        verify(pixel(120, 150)[3] < center[3])
+        compare(glow.parent.objectName, "streetLamp")
+        scene.frame = 1
+        verify(glow.parent.opacity > 0.8)
+        scene.frame = 17
+        verify(glow.parent.opacity < 0.3, "The spill must share the lamp's flicker")
+        scene.frame = 0
     }
 
     function test_beacon_sky_patch_does_not_copy_a_second_red_light() {

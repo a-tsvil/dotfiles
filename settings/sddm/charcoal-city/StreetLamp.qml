@@ -14,6 +14,34 @@ Canvas {
     readonly property real brightness: 0.9 - 0.66 * dip
     opacity: brightness
 
+    Canvas {
+        objectName: "streetLampGlow"
+        x: -80
+        y: 30
+        width: 240
+        height: 176
+        z: -1
+        smooth: false
+        antialiasing: false
+
+        onPaint: {
+            const ctx = getContext("2d")
+            ctx.clearRect(0, 0, width, height)
+            // Widen the warm spill below the glass, fading both its edges and its reach.
+            for (let row = 0; row < height; row += 2) {
+                const spread = 26 + row * 0.48
+                const alpha = 0.32 * Math.pow(1 - row / height, 1.6)
+                const glow = ctx.createLinearGradient(width / 2 - spread, 0, width / 2 + spread, 0)
+                glow.addColorStop(0, Qt.rgba(1, 0.75, 0.4, 0))
+                glow.addColorStop(0.25, Qt.rgba(1, 0.75, 0.4, alpha))
+                glow.addColorStop(0.75, Qt.rgba(1, 0.75, 0.4, alpha))
+                glow.addColorStop(1, Qt.rgba(1, 0.75, 0.4, 0))
+                ctx.fillStyle = glow
+                ctx.fillRect(width / 2 - spread, row, spread * 2, 2)
+            }
+        }
+    }
+
     onPaint: {
         const ctx = getContext("2d")
         ctx.clearRect(0, 0, width, height)

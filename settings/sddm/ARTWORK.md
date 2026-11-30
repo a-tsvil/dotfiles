@@ -1,5 +1,7 @@
 # Charcoal City artwork
 
+The current `background.png` matches the desktop's `amber-district-hl2-pixel-weathered-rooftop.png`: the far-left rooftop enclosure has worn concrete, rain streaks and deeper door shadows, with its stray corner light removed. The built-in imagegen prompt is recorded beside that wallpaper in `stow/waybar/.config/waybar/wallpapers/amber-district-hl2-pixel-weathered-rooftop.txt`. The runtime video is rebaked from this still with the existing animation layers and timings.
+
 The SDDM runtime now plays the fully composited `background.mp4` instead of executing these authoring overlays. This preserves the approved artwork and alignment across screen scales. The camera source clock is accelerated by 1.2× before baking; other animation clocks are unchanged.
 
 Only the final runtime assets are shipped with the theme. Earlier smoke sheets and the short-span cable plate mentioned below are archived locally under `local/sddm-previews/source-artwork/`.
