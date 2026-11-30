@@ -6,3 +6,6 @@ wallpaper {
     path = @HOME@/.config/waybar/wallpapers/amber-district-hl2-pixel.png
 }
 splash = false
+
+# Per-machine wallpaper choices; created once and preserved by the deployer.
+source = @HOME@/.config/hypr/hyprpaper.local.conf

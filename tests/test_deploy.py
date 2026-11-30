@@ -91,6 +91,7 @@ class DeploymentTests(unittest.TestCase):
     def test_local_overrides_are_preserved(self):
         overrides = {
             '.config/hypr/hyprland.local.lua': 'hl.config({ input = { kb_layout = "de" } })\n',
+            '.config/hypr/hyprpaper.local.conf': 'wallpaper {\n    monitor = DP-2\n    path = /local/wallpaper.png\n}\n',
             '.config/desktop/host.env': 'NETWORK_INTERFACE=wlan9\nBATTERY_NAME=BAT3\n',
             '.config/desktop/waybar-host.jsonc': '{"output": ["DP-2"]}\n',
         }
