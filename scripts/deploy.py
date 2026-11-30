@@ -125,6 +125,7 @@ def deploy(home, selected, apply=False, theme=None, colors=None, theme_only=Fals
                 operations[target] = ('link', str(source))
     if 'hypr' in selected and not theme_only:
         once('.config/hypr/hyprland.local.lua', 'hyprland.local.lua')
+        once('.config/hypr/hyprpaper.local.conf', 'hyprpaper.local.conf')
         content(home / '.config/hypr/hyprpaper.conf', (ROOT / 'settings/hyprpaper.conf.in').read_text().replace('@HOME@', str(home)))
     if 'waybar' in selected and not theme_only:
         once('.config/desktop/host.env', 'host.env')

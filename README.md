@@ -103,6 +103,8 @@ All colors must be six-digit `#RRGGBB` values. The full set of available roles i
 
 Colors cover Waybar (including the calendar), Rofi, Hyprland borders, Hyprlock, Dunst, Kitty, GTK 3/4, Qt 5/6, KDE, shell file listings, and the Codex syntax theme. The wallpaper is retained. Other presets use a matching CSS bar gradient; the original default keeps its dithered PNG. GTK applications that ignore custom CSS can retain their own styling.
 
+For a 3440 × 1440 ultrawide display, the [sharpened original crop](stow/waybar/.config/waybar/wallpapers/amber-district-hl2-pixel-original-crop-3440x1440-sharp.png) enlarges and center-crops the original wallpaper, then applies mild luminance sharpening. It preserves the original's centered cover framing, with no generation, outpainting, or stretching. [Processing details](stow/waybar/.config/waybar/wallpapers/amber-district-hl2-pixel-original-crop-3440x1440.md) record the commands; only the final export and original source are retained. Deployment keeps the original wallpaper as a fallback. Add monitor-specific `wallpaper` blocks in `~/.config/hypr/hyprpaper.local.conf` to select the ultrawide export, then restart Hyprpaper. Local wallpaper choices survive deployment.
+
 Color-customized files are generated in the target home instead of linked, keeping other machines and the checkout unchanged. Unchanged files remain Stow links. Existing filenames and scheme IDs (`CharcoalOrange` / `charcoal-orange`) stay stable so application references keep working. Edit shared layouts in the checkout and redeploy to regenerate customized files.
 
 Applications are not restarted automatically. Reload Hyprland, restart Waybar and Dunst, reload Kitty's config, and reopen GTK/Qt applications as needed. Source `~/.config/shell/colors.sh` to refresh an existing shell. Codex may need its theme reselected or a new session.
@@ -141,6 +143,7 @@ The original laptop's display EDID/serial, Intel-specific overrides, hard-coded 
 The installer creates these files **only when absent**, and does not link them into Git:
 
 - `~/.config/hypr/hyprland.local.lua`: monitor layout, scaling, GPU variables, input devices, per-monitor workspaces, and extra local startup hooks.
+- `~/.config/hypr/hyprpaper.local.conf`: per-monitor wallpaper choices, sourced after the shared fallback. Use a specific output name and the absolute wallpaper path for this machine.
 - `~/.config/desktop/host.env`: optional `NETWORK_INTERFACE` and `BATTERY_NAME`. By default, the bar prefers connected Wi-Fi, then connected Ethernet, then the first Wi-Fi device; it discovers a battery from `/sys/class/power_supply`. `host.env` is sourced as trusted local Bash configuration.
 - `~/.config/desktop/waybar-host.jsonc`: Waybar options omitted from the shared bar config. For example, `{"output": ["DP-1"]}` limits the bar to that output. The default is all outputs. Waybar's first-defined-value rule applies: shared options take precedence over the include.
 
