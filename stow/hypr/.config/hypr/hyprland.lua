@@ -198,6 +198,7 @@ hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + T", hl.dsp.layout("togglesplit"))
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd(terminal .. [[ nvim "$HOME/.config/hypr/hyprland.local.lua"]]))
+hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd(terminal .. [[ nvim "$HOME/.config/hypr/hyprland.lua"]]))
 hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exec_cmd("hyprctl reload"))
 

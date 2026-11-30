@@ -39,6 +39,10 @@ The installer does not install packages, enable services, restart applications, 
 
 After deploying, edit `~/.config/hypr/hyprland.local.lua` for the target's monitors, scaling, and GPU/input settings. Keyboard input defaults to `us,ru`; override layouts locally as needed. Super+N opens this local file. Application-specific rules and workspace preferences also belong there. The shared fallback uses each monitor's preferred mode and automatic scaling. Then reload Hyprland or log out and back in. A fresh login also ensures already-running terminals and launchers inherit the new Qt environment. If your session launches Hyprland with an explicit `--config`, point it at the Lua file.
 
+The repository's `.luarc.json` and the deployed `~/.config/hypr/.luarc.json` configure LuaLS to load Hyprland's type stubs from `/usr/share/hypr/stubs`. This supports completion and diagnostics both when editing the checkout and the installed configuration; Hyprland must provide the stubs on that machine.
+
+Super+Shift+N opens the main `~/.config/hypr/hyprland.lua`. With the default palette, this is a symlink to `stow/hypr/.config/hypr/hyprland.lua` in the checkout, so saving it updates the shared configuration for Git. Commit and push those changes to share them with other machines. With a customized palette, the installed file is generated; edit the shared source in the checkout and redeploy to retain your changes. Super+Shift+M reloads Hyprland after saving.
+
 For appearance only while keeping the other machine's existing Hyprland keybindings and startup:
 
 ```sh
