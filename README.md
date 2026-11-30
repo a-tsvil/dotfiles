@@ -113,16 +113,16 @@ Color-customized files are generated in the target home instead of linked, keepi
 
 Applications are not restarted automatically. Reload Hyprland, restart Waybar and Dunst, reload Kitty's config, and reopen GTK/Qt applications as needed. Source `~/.config/shell/colors.sh` to refresh an existing shell. Codex may need its theme reselected or a new session.
 
-The palette button beside Waybar's lock opens a theme selector. Each preset name previews its own accent color. Selecting a preset applies it to installed components and reloads Hyprland in an active Hyprland session. Waybar watches its stylesheet; other applications may need reopening. The same menu window stays open, with two fixed ARGB buttons below the list:
+The palette button beside Waybar's lock opens a theme selector with the current theme highlighted. Each preset name previews its own accent color. Selecting a preset applies it to installed components and reloads Hyprland in an active Hyprland session. Waybar watches its stylesheet; other applications may need reopening. The same menu window stays open, with two fixed ARGB buttons below the list:
 
-- **Auto sync** (Alt+A) toggles synchronization; the current On/Off state appears above the theme list. Enabling it immediately sends the current accent (including local color overrides) to OpenRGB. Later theme changes from the menu or deployment/switcher scripts send the new accent automatically. Disabling it leaves the current lighting alone.
-- **Manage** (Alt+M) opens OpenRGB's GUI for manual lighting management. This works independently of automatic sync; the next theme change overrides manual colors while sync is enabled.
+- **Sync once** (Alt+S) sends the current accent, including local color overrides, to OpenRGB once. Theme changes leave the hardware lighting alone until you press this button again.
+- **Manage** (Alt+M) opens OpenRGB's GUI for manual lighting management. Both buttons are grayed out and unavailable when OpenRGB is not installed.
 
-Theme changes and sync run in the background while the menu shows a busy indicator. Further changes are ignored until the operation finishes; its result or error appears in the menu. The sync button's border highlights while busy or enabled. Closing the menu lets an already requested operation finish.
+Theme changes and sync run in the background while the menu shows a busy indicator. Further changes are ignored until the operation finishes; its result or error appears in the menu. The sync button's border highlights while busy. Closing the menu lets an already requested operation finish.
 
 Install the optional `openrgb` package on machines with lighting. Verify your devices in OpenRGB first; Linux hardware access requires the appropriate [udev permissions](https://openrgb.org/udev.html). Sync applies one solid accent color to all detected devices, choosing each device's Direct mode or falling back to Static. Devices without either mode are reported before colors are changed. The selector reports command failures without undoing the desktop theme. It never invokes `sudo` or changes fan speeds.
 
-Automatic sync defaults to off. Its machine-local flag is `~/.config/desktop/argb-sync`, separate from palette preferences and excluded from Git. No lighting service or login hook is installed; this synchronizes on theme changes rather than restoring lighting at boot.
+Lighting sync is manual only. Deployment and the theme switcher never send lighting commands, including on machines with an old `~/.config/desktop/argb-sync` flag. No lighting service or login hook is installed.
 
 ## What is shared
 

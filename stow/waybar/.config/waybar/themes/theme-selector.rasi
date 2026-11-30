@@ -36,7 +36,7 @@ button-sync, button-manager {
 }
 
 button-sync {
-    content: "Auto sync · Alt+A";
+    content: "Sync once · Alt+S";
     action: "kb-custom-1";
 }
 

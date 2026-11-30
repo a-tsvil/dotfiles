@@ -5,10 +5,6 @@ import shutil
 import subprocess
 
 
-def preference(home):
-    return home / '.config/desktop/argb-sync'
-
-
 def run(arguments):
     result = subprocess.run(['openrgb', *arguments],
                             capture_output=True, text=True, timeout=60)
@@ -20,7 +16,7 @@ def run(arguments):
 
 def sync(colors):
     if not shutil.which('openrgb'):
-        raise ValueError('Install OpenRGB and configure device access before enabling ARGB sync.')
+        raise ValueError('Install OpenRGB and configure device access before syncing lighting.')
     devices = []
     for line in run(['--list-detailed']).splitlines():
         header = re.fullmatch(r'(\d+): (.+)', line)

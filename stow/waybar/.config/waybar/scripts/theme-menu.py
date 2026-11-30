@@ -25,6 +25,15 @@ def current(home):
     return tomllib.loads(text)['palette'], colors
 
 
+def button_theme(available, busy=False):
+    style = ('text-color: @accent; background-color: @selection; cursor: pointer;'
+             if available and not busy else
+             'text-color: @muted; background-color: @background; cursor: default;')
+    border = '@accent' if busy else '@separator'
+    return ('button-sync, button-manager { ' + style + ' } '
+            'button-sync { border-color: ' + border + '; }')
+
+
 def perform(home, action, selected=None):
     message = ''
     try:
@@ -44,15 +53,8 @@ def perform(home, action, selected=None):
                 if reload.returncode:
                     message += '\nHyprland reload failed; reload it manually.'
         elif action == '10':
-            preference = argb.preference(home)
-            if preference.exists():
-                preference.unlink()
-                message = 'Automatic ARGB sync disabled. Lighting keeps its current color.'
-            else:
-                argb.sync(colors)
-                preference.parent.mkdir(parents=True, exist_ok=True)
-                preference.touch(mode=0o600)
-                message = 'Automatic ARGB sync enabled; current accent sent to OpenRGB.'
+            argb.sync(colors)
+            message = 'Current accent sent to OpenRGB. Lighting changes only when you sync.'
         elif action == '11':
             if not shutil.which('openrgb'):
                 raise ValueError('Install OpenRGB to open the ARGB manager: sudo pacman -S openrgb')
@@ -85,11 +87,13 @@ def script(home, state, selected=None):
     busy = pending.exists() and not result.exists()
     if busy:
         message = pending.read_text()
+    elif action in ('10', '11') and not shutil.which('openrgb'):
+        message = ''  # Disabled buttons leave the menu and lighting unchanged.
     elif action in ('1', '10'):
         if action == '1' and selected not in themes.PRESETS:
             message = 'Invalid theme selection'
         else:
-            message = 'Applying theme…' if action == '1' else 'Updating ARGB sync…'
+            message = 'Applying theme…' if action == '1' else 'Syncing current accent…'
             result.unlink(missing_ok=True)
             pending.write_text(message)
             try:
@@ -109,8 +113,10 @@ def script(home, state, selected=None):
         message = 'Invalid theme action'
 
     name, colors = current(home)
-    sync_state = 'On' if argb.preference(home).exists() else 'Off'
-    status = f'Current: {name}\nAutomatic ARGB sync: {sync_state}'
+    openrgb = bool(shutil.which('openrgb'))
+    status = f'Current: {name}'
+    if not openrgb:
+        status += '\nOpenRGB is not installed.'
     if busy:
         message = '◴◷◶◵'[int(time.monotonic()) % 4] + ' ' + message
     print('\0prompt\x1fTheme')
@@ -120,8 +126,7 @@ def script(home, state, selected=None):
     print('\0keep-filter\x1ftrue')
     print('\0markup-rows\x1ftrue')
     print('\0active\x1f' + str(themes.PRESETS.index(name)))
-    border = '@accent' if busy or sync_state == 'On' else '@separator'
-    print('\0theme\x1fbutton-sync { border-color: ' + border + '; }')
+    print('\0theme\x1f' + button_theme(openrgb, busy))
     print('\0message\x1f' + html.escape(status + ('\n' + message if message else '')).replace('\n', '&#10;'))
     for preset in themes.PRESETS:
         accent = (colors if preset == name else themes.palette(preset))['accent']
@@ -131,14 +136,17 @@ def script(home, state, selected=None):
 
 
 def menu(home):
+    name, _ = current(home)
     with tempfile.TemporaryDirectory(prefix='dotfiles-theme-menu-') as state:
         callback = shlex.join([sys.executable, str(Path(__file__).resolve()), '--script', '--state', state])
         result = subprocess.run([
             'rofi', '-modes', 'theme:' + callback, '-show', 'theme',
+            '-selected-row', str(themes.PRESETS.index(name)),
             '-theme', str(home / '.config/waybar/themes/theme-selector.rasi'),
-            '-theme-str', 'configuration { timeout { delay: 1; action: "kb-custom-3"; } }',
+            '-theme-str', ('configuration { timeout { delay: 1; action: "kb-custom-3"; } } '
+                           + button_theme(bool(shutil.which('openrgb')))),
             '-me-select-entry', '', '-me-accept-entry', '!MousePrimary',
-            '-kb-custom-1', 'Alt+a', '-kb-custom-2', 'Alt+m',
+            '-kb-custom-1', 'Alt+s', '-kb-custom-2', 'Alt+m',
         ])
     if result.returncode not in (0, 1):
         result.check_returncode()
@@ -156,8 +164,8 @@ def main():
     try:
         if args.status:
             name, _ = current(home)
-            state = 'On' if argb.preference(home).exists() else 'Off'
-            print(json.dumps({'text': '󰏘', 'tooltip': f'Theme: {name}\nAutomatic ARGB sync: {state}'}))
+            hint = 'Sync the current accent to OpenRGB once' if shutil.which('openrgb') else 'OpenRGB is not installed'
+            print(json.dumps({'text': '󰏘', 'tooltip': f'Theme: {name}\n{hint}'}))
         elif args.script or args.worker:
             if args.state is None:
                 parser.error('--state is required for menu callbacks')

@@ -25,7 +25,7 @@ class ThemeMenuTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.home = Path(self.temp.name) / 'home with spaces'
-        self.preference = argb.preference(self.home)
+        self.preference = self.home / '.config/desktop/argb-sync'
         self.preference.parent.mkdir(parents=True)
         self.state = Path(self.temp.name) / 'menu'
         self.state.mkdir()
@@ -33,6 +33,10 @@ class ThemeMenuTests(unittest.TestCase):
         env = patch.dict(os.environ, HYPRLAND_INSTANCE_SIGNATURE='')
         env.start()
         self.addCleanup(env.stop)
+        which = shutil.which
+        available = patch.object(shutil, 'which', side_effect=lambda command: '/usr/bin/openrgb' if command == 'openrgb' else which(command))
+        available.start()
+        self.addCleanup(available.stop)
 
     def callback(self, action, selected=None):
         output = io.StringIO()
@@ -40,24 +44,65 @@ class ThemeMenuTests(unittest.TestCase):
             theme_menu.script(self.home, self.state, selected)
         return output.getvalue()
 
-    def test_toggle_sync_uses_saved_accent_and_survives_reopening(self):
+    def test_sync_sends_saved_accent_once_per_press_without_enabling_automatic_sync(self):
         with patch.object(argb, 'sync') as sync:
             theme_menu.perform(self.home, '10')
             output = self.callback(0)
-        self.assertEqual(sync.call_args.args[0]['accent'], '#123456')
-        self.assertTrue(self.preference.exists())
-        self.assertIn('Automatic ARGB sync: On', output)
-        with patch.object(argb, 'sync') as sync:
+            self.assertEqual(sync.call_count, 1)
             theme_menu.perform(self.home, '10')
+        self.assertEqual(sync.call_count, 2)
+        self.assertEqual(sync.call_args.args[0]['accent'], '#123456')
         self.assertFalse(self.preference.exists())
-        sync.assert_not_called()
+        self.assertNotIn('Automatic ARGB sync', output)
 
-    def test_failed_enable_stays_off_and_shows_error(self):
+    def test_failed_sync_shows_error_without_creating_preferences(self):
         with patch.object(argb, 'sync', side_effect=ValueError('Device access denied')):
             output = theme_menu.perform(self.home, '10')
         self.assertFalse(self.preference.exists())
         self.assertIn('Device access denied', output)
-        self.assertIn('Automatic ARGB sync: Off', self.callback(0))
+        self.assertNotIn('Automatic ARGB sync', self.callback(0))
+
+    def test_sync_still_runs_once_when_legacy_automatic_flag_exists(self):
+        self.preference.touch()
+        with patch.object(argb, 'sync') as sync:
+            message = theme_menu.perform(self.home, '10')
+        sync.assert_called_once()
+        self.assertIn('Current accent sent', message)
+
+    def test_current_theme_is_selected_at_launch_without_resetting_navigation_on_refresh(self):
+        with patch.object(theme_menu.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1)) as run:
+            theme_menu.menu(self.home)
+        command = run.call_args.args[0]
+        self.assertEqual(command[command.index('-selected-row') + 1], str(themes.PRESETS.index('nord')))
+        self.assertNotIn('\0new-selection', self.callback(12))
+
+    def test_openrgb_actions_are_gray_and_do_not_launch_when_not_installed(self):
+        with patch.object(shutil, 'which', return_value=None), \
+                patch.object(theme_menu.subprocess, 'Popen') as launch, \
+                patch.object(argb, 'sync') as sync:
+            for action in (0, 10, 11):
+                output = self.callback(action)
+                self.assertIn('text-color: @muted', output)
+                self.assertIn('cursor: default', output)
+                self.assertIn('OpenRGB is not installed', output)
+                self.assertFalse((self.state / 'pending').exists())
+        launch.assert_not_called()
+        sync.assert_not_called()
+
+    def test_openrgb_actions_are_available_when_installed(self):
+        output = self.callback(0)
+        self.assertIn('text-color: @accent', output)
+        self.assertIn('cursor: pointer', output)
+        self.assertNotIn('OpenRGB is not installed', output)
+
+    def test_missing_openrgb_buttons_are_gray_when_window_is_created(self):
+        with patch.object(shutil, 'which', return_value=None), \
+                patch.object(theme_menu.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1)) as run:
+            theme_menu.menu(self.home)
+        command = run.call_args.args[0]
+        style = command[command.index('-theme-str') + 1]
+        self.assertIn('text-color: @muted', style)
+        self.assertIn('cursor: default', style)
 
     def test_manager_opens_without_enabling_sync(self):
         with patch.object(theme_menu.shutil, 'which', return_value='/usr/bin/openrgb'), \
@@ -83,7 +128,7 @@ class ThemeMenuTests(unittest.TestCase):
     def test_sync_shows_busy_state_and_prevents_duplicate_jobs_until_worker_finishes(self):
         with patch.object(theme_menu.subprocess, 'Popen') as launch, patch.object(argb, 'sync') as sync:
             output = self.callback(10)
-            self.assertIn('Updating ARGB sync', output)
+            self.assertIn('Syncing current accent', output)
             self.assertIn('nonselectable\x1ftrue', output)
             self.assertFalse(self.preference.exists())
             self.callback(10)
@@ -92,9 +137,9 @@ class ThemeMenuTests(unittest.TestCase):
             sync.assert_not_called()
             theme_menu.worker(self.home, self.state, '10', None)
         output = self.callback(12)
-        self.assertIn('Automatic ARGB sync: On', output)
-        self.assertIn('current accent sent to OpenRGB', output)
+        self.assertIn('Current accent sent to OpenRGB', output)
         self.assertNotIn('nonselectable\x1ftrue', output)
+        self.assertFalse(self.preference.exists())
 
     def test_failed_worker_finishes_loader_with_error(self):
         with patch.object(theme_menu.subprocess, 'Popen'):
@@ -111,7 +156,7 @@ class ThemeMenuTests(unittest.TestCase):
         with patch.object(argb, 'sync') as sync:
             theme_menu.worker(self.home, self.state, '10', None)
         sync.assert_called_once()
-        self.assertTrue(self.preference.exists())
+        self.assertFalse(self.preference.exists())
 
     def test_menu_launches_one_persistent_window_with_dedicated_buttons(self):
         with patch.object(theme_menu.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1)) as run:
@@ -122,6 +167,7 @@ class ThemeMenuTests(unittest.TestCase):
         self.assertIn('--script', command[command.index('-modes') + 1])
         self.assertIn(str(self.home / '.config/waybar/themes/theme-selector.rasi'), command)
         self.assertIn('!MousePrimary', command)
+        self.assertIn('Alt+s', command)
         self.assertNotIn('-dmenu', command)
         config = json.loads((ROOT / 'stow/waybar/.config/waybar/config.jsonc').read_text())[0]
         self.assertIn('on-click-release', config['custom/theme'])
@@ -148,22 +194,18 @@ class ThemeMenuTests(unittest.TestCase):
                                 check=True, capture_output=True, text=True)
         status = json.loads(result.stdout)
         self.assertIn('nord', status['tooltip'])
-        self.assertIn('On', status['tooltip'])
+        self.assertNotIn('Automatic ARGB sync', status['tooltip'])
         self.assertEqual(helper.resolve(), HELPER)
 
-    def test_automatic_sync_runs_only_after_apply_and_failure_keeps_theme(self):
+    def test_theme_changes_never_sync_even_with_legacy_automatic_flag(self):
         self.preference.touch()
         with patch.object(argb, 'sync') as sync, contextlib.redirect_stdout(io.StringIO()):
             deploy.deploy(self.home, [], theme='dracula')
             sync.assert_not_called()
             deploy.deploy(self.home, [], theme='dracula', apply=True)
-            self.assertEqual(sync.call_args.args[0]['accent'], themes.palette('dracula')['accent'])
-        errors = io.StringIO()
-        with patch.object(argb, 'sync', side_effect=ValueError('No access')), \
-                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
-            deploy.deploy(self.home, [], theme='nord', apply=True)
+            deploy.deploy(self.home, [], theme='nord', apply=True, theme_only=True)
+            sync.assert_not_called()
         self.assertEqual(theme_menu.current(self.home)[0], 'nord')
-        self.assertIn('ARGB sync failed', errors.getvalue())
 
 
 class ARGBTests(unittest.TestCase):
