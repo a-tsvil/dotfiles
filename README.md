@@ -4,7 +4,7 @@ An Arch Linux / Hyprland desktop with near-black surfaces, warm gray text, orang
 
 Includes Waybar and its calendar/player/Wi-Fi/power controls, Rofi, Dunst, Hyprland, Hyprpaper, Hyprlock, Kitty, GTK/Qt/KDE colors, shell file-listing colors, the Codex syntax theme, and an optional SDDM login theme.
 
-Neovim configuration is maintained separately.
+Neovim configuration and plugins are maintained separately; the optional `nvim` package syncs installed colorschemes with the desktop.
 
 [Watch the animated Charcoal City login background](settings/sddm/charcoal-city/background.mp4) — 12 seconds, 1672×942, H.264, about 1.2 MB. This is the final video used by SDDM; the login form is drawn separately.
 
@@ -110,6 +110,17 @@ Colors cover Waybar (including the calendar), Rofi, Hyprland borders, Hyprlock, 
 Hyprland's built-in logo/anime wallpaper and splash text are disabled. The compositor background behind Hyprpaper uses the selected palette's base color, so startup and wallpaper refreshes do not reveal an unrelated stock image. This native fallback is a solid color; the city wallpaper and Waybar gradient remain separate.
 
 The Rofi theme selector reloads Waybar on selection and applies artwork immediately through Hyprpaper IPC. Reselecting the active preset restarts Hyprpaper to reread artwork edited at the same filename. After switching with `scripts/theme.py`, restart Hyprpaper manually. Monitor-specific blocks in `~/.config/hypr/hyprpaper.local.conf` that reference bundled artwork follow the selected theme too; external custom images remain pinned. Artwork is read from the checkout, so theme switching also works without installing Waybar. The matching [Nord Harbor SDDM preset](settings/sddm/README.md#nord-harbor) is installed separately.
+
+Install the Neovim bridge with `python3 scripts/deploy.py --only nvim --apply` (also included in full deployments). It lives in Neovim's user site runtime, leaving the separate editor config untouched. New sessions read the desktop preference at startup; open sessions watch preference changes and refresh on focus. Sessions already open when the bridge is first installed need a restart or `:runtime plugin/desktop-theme.lua` once. The bridge only selects colorschemes already available on Neovim's runtime path; it never installs plugins. Missing matches preserve the current colorscheme. Desktop color overrides do not recolor plugin themes.
+
+| Desktop preset | Installed Neovim colorscheme |
+| --- | --- |
+| `charcoal-orange` | `kanagawa-dragon` (warm existing approximation) |
+| `catppuccin-mocha` | `catppuccin-mocha` |
+| `dracula` | `dracula` |
+| `gruvbox-dark` | `gruvbox` with a dark background |
+| `nord` | `nord` |
+| `tokyo-night` | `tokyonight-night` |
 
 For a 3440 × 1440 ultrawide display, the [sharpened original crop](stow/waybar/.config/waybar/wallpapers/amber-district-hl2-pixel-original-crop-3440x1440-sharp.png) enlarges and center-crops the original wallpaper, then applies mild luminance sharpening. It preserves the original's centered cover framing, with no generation, outpainting, or stretching. [Processing details](stow/waybar/.config/waybar/wallpapers/amber-district-hl2-pixel-original-crop-3440x1440.md) record the commands; only the final export and original source are retained. Deployment keeps the original wallpaper as a fallback. Add monitor-specific `wallpaper` blocks in `~/.config/hypr/hyprpaper.local.conf` to select the ultrawide export, then restart Hyprpaper. External custom wallpaper choices survive deployment; bundled scenes follow presets that have artwork.
 
