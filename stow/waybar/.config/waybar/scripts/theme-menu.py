@@ -7,6 +7,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import shutil
 import subprocess
@@ -48,10 +49,43 @@ def perform(home, action, selected=None):
             message = 'Theme applied. Reopen applications as needed.'
             if errors.getvalue():
                 message += '\n' + errors.getvalue().strip()
+            if os.environ.get('HYPRLAND_INSTANCE_SIGNATURE') and shutil.which('pkill'):
+                result = subprocess.run(['pkill', '-USR2', '-x', '-u', str(os.getuid()), 'waybar'],
+                                        capture_output=True, text=True)
+                if result.returncode not in (0, 1):
+                    message += '\nWaybar reload failed: ' + result.stderr.strip()
             if os.environ.get('HYPRLAND_INSTANCE_SIGNATURE') and shutil.which('hyprctl'):
                 reload = subprocess.run(['hyprctl', 'reload'], capture_output=True, text=True)
                 if reload.returncode:
                     message += '\nHyprland reload failed; reload it manually.'
+                wallpaper = themes.wallpaper(selected)
+                if wallpaper and (home / '.config/hypr/hyprpaper.conf').exists():
+                    if name == selected:
+                        # Recreate the image cache when artwork changed at the same path.
+                        stopped = subprocess.run(['pkill', '-TERM', '-x', '-u', str(os.getuid()), 'hyprpaper'],
+                                                 capture_output=True, text=True)
+                        if stopped.returncode not in (0, 1):
+                            stopped.check_returncode()
+                        subprocess.run(['pidwait', '-x', '-u', str(os.getuid()), 'hyprpaper'],
+                                       capture_output=True, timeout=3)
+                        subprocess.run(['hyprctl', 'eval', 'hl.exec_cmd("hyprpaper")'],
+                                       capture_output=True, text=True, check=True)
+                        return message
+                    monitors = subprocess.run(['hyprctl', 'monitors', '-j'], capture_output=True, text=True, check=True)
+                    local = home / '.config/hypr/hyprpaper.local.conf'
+                    text = local.read_text() if local.exists() else ''
+                    blocks = re.findall(r'(?m)^[ \t]*wallpaper\s*\{([^}]+)\}', text)
+                    for monitor in json.loads(monitors.stdout):
+                        # Explicit external wallpapers keep their per-monitor override.
+                        block = next((block for block in reversed(blocks) if re.search(
+                            r'(?m)^[ \t]*monitor\s*=\s*' + re.escape(monitor['name']) + r'[ \t]*(?:#.*)?$', block)), None)
+                        if block and not re.search(r'path\s*=\s*' + re.escape(str(wallpaper)) + r'[ \t]*(?:#.*)?(?:\n|$)', block):
+                            continue
+                        result = subprocess.run(['hyprctl', 'hyprpaper', 'wallpaper',
+                                                 monitor['name'] + ',' + str(wallpaper) + ',cover'],
+                                                capture_output=True, text=True)
+                        if result.returncode or 'error' in (result.stdout + result.stderr).lower():
+                            message += '\nWallpaper update failed: ' + (result.stderr or result.stdout).strip()
         elif action == '10':
             argb.sync(colors)
             message = 'Current accent sent to OpenRGB. Lighting changes only when you sync.'

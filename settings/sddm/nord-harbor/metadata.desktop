@@ -1,0 +1,13 @@
+[SddmGreeterTheme]
+Name=Nord Harbor
+Description=Animated Nord pixel-art harbor with rippling reflections and a docked futuristic ship
+Author=Charcoal Orange dotfiles
+Website=https://github.com/Keyitdev/sddm-astronaut-theme
+License=GPL-3.0-or-later
+Type=sddm-theme
+Version=1.2
+ConfigFile=theme.conf
+MainScript=Main.qml
+Theme-Id=nord-harbor
+Theme-API=2.0
+QtVersion=6

@@ -9,6 +9,14 @@ BASE = tomllib.loads((DIRECTORY / (DEFAULT + '.toml')).read_text())
 PRESETS = sorted(path.stem for path in DIRECTORY.glob('*.toml'))
 
 
+def wallpaper(name):
+    """Presets may supply wallpapers/<preset>.png; others keep the current scene."""
+    directory = DIRECTORY.parent / 'stow/waybar/.config/waybar/wallpapers'
+    filename = 'amber-district-hl2-pixel.png' if name == DEFAULT else name + '.png'
+    path = directory / filename
+    return path if path.is_file() else None
+
+
 def validate(colors):
     if not isinstance(colors, dict):
         raise ValueError('Theme colors must be a table of role = "#RRGGBB" entries')
@@ -127,7 +135,12 @@ def render(text, colors, qt=False):
 def render_file(path, colors):
     text = render(path.read_text(), colors, qt='qt' in path.parts)
     if path.name == 'style.css' and colors != BASE:
-        start = mix(colors['background'], colors['accent'], 0.18)
-        end = colors['background']
-        text = text.replace('url("themes/bar-gradient.png")', f'linear-gradient(to right, {start}, {end})')
+        preset = next((name for name in PRESETS if colors == palette(name)), None)
+        if preset:
+            gradient = path.parent / 'themes' / ('bar-gradient-' + preset + '.png')
+            background = 'url("' + str(gradient) + '")'
+        else:
+            start = mix(colors['background'], colors['accent'], 0.18)
+            background = f'linear-gradient(to right, {start}, {colors["background"]})'
+        text = text.replace('url("themes/bar-gradient.png")', background)
     return text

@@ -80,6 +80,7 @@ def deploy(home, selected, apply=False, theme=None, colors=None, theme_only=Fals
     if not home.is_dir():
         raise ValueError('Target home directory does not exist: ' + str(home))
     palette, preferences = themes.selection(home, theme, colors)
+    wallpaper = themes.wallpaper(tomllib.loads(preferences)['palette'])
     operations = {}
     modes = {}
     generated = set()
@@ -106,7 +107,7 @@ def deploy(home, selected, apply=False, theme=None, colors=None, theme_only=Fals
     for name in stow_packages:
         package = ROOT / 'stow' / name
         for source in sorted(package.rglob('*')):
-            if not source.is_file():
+            if not source.is_file() or '__pycache__' in source.parts:
                 continue
             target = home / source.relative_to(package)
             themed = source.suffix in {'.conf', '.colors', '.css', '.rasi', '.lua', '.tmTheme', '.py'} or source.name == 'dircolors'
@@ -115,6 +116,15 @@ def deploy(home, selected, apply=False, theme=None, colors=None, theme_only=Fals
                 continue
             if themed:
                 text = themes.render_file(source, palette)
+                if source.name == 'hyprlock.conf':
+                    background = str(wallpaper) if wallpaper else None
+                    if background is None and target.exists():
+                        match = re.search(r'^    path = (.+)$', read(target), re.MULTILINE)
+                        background = match[1] if match else None
+                    if background is None:
+                        background = str(themes.wallpaper(themes.DEFAULT))
+                    if background:
+                        text = re.sub(r'^    path = .+$', lambda _: '    path = ' + background, text, count=1, flags=re.MULTILINE)
                 if theme_only or text != source.read_text():
                     generated.add(source.name)
                     content(target, text)
@@ -125,7 +135,20 @@ def deploy(home, selected, apply=False, theme=None, colors=None, theme_only=Fals
     if 'hypr' in selected and not theme_only:
         once('.config/hypr/hyprland.local.lua', 'hyprland.local.lua')
         once('.config/hypr/hyprpaper.local.conf', 'hyprpaper.local.conf')
-        content(home / '.config/hypr/hyprpaper.conf', (ROOT / 'settings/hyprpaper.conf.in').read_text().replace('@HOME@', str(home)))
+    paper = home / '.config/hypr/hyprpaper.conf'
+    if 'hypr' in selected and (not theme_only or paper.exists()) and (wallpaper or not paper.exists()):
+        background = wallpaper or themes.wallpaper(themes.DEFAULT)
+        content(paper, (ROOT / 'settings/hyprpaper.conf.in').read_text()
+                .replace('@WALLPAPER@', str(background)).replace('@HOME@', str(home)))
+        local = home / '.config/hypr/hyprpaper.local.conf'
+        if wallpaper and local.exists():
+            def follow_theme(match):
+                value = match[2].strip()
+                path = home / value[2:] if value.startswith('~/') else Path(value)
+                if path.is_absolute() and path.resolve() in wallpaper.parent.glob('*.png'):
+                    return match[1] + str(wallpaper) + match[3]
+                return match[0]
+            content(local, re.sub(r'(?m)^([ \t]*path[ \t]*=[ \t]*)([^\n#]+?)([ \t]*(?:#.*)?)$', follow_theme, read(local)))
     if 'waybar' in selected and not theme_only:
         once('.config/desktop/host.env', 'host.env')
         once('.config/desktop/waybar-host.jsonc', 'waybar-host.jsonc')

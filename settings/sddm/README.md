@@ -1,5 +1,21 @@
 # Charcoal City login screen
 
+## Nord Harbor
+
+`nord-harbor` uses a 24-second, 16 FPS [looping harbor animation](nord-harbor/background.mp4), with icy cyan accents and slate surfaces. Water and reflections move in stepped pixel-art slices, cyan light sweeps along the tower, the mast beacon blinks, six rooms switch off and on, smoke changes shape, and cables and mooring ropes sway subtly with fixed endpoints. It shares the existing Astronaut layout and authentication behavior. Hyprlock automatically uses the same scene when selecting Nord through `scripts/theme.py` or the Rofi theme menu.
+
+From the repository root, install the self-contained preset beside the existing Astronaut installation:
+
+```sh
+sudo mkdir -p /usr/share/sddm/themes/nord-harbor
+sudo cp -a settings/sddm/nord-harbor/. /usr/share/sddm/themes/nord-harbor/
+sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/nord-harbor
+```
+
+Back up the active SDDM configuration, then set `[Theme]` → `Current=nord-harbor`. The next login uses it. The desktop switcher does not modify system SDDM settings. To revert, select `Current=charcoal-city`. The ship and dock stay fixed. Hyprlock keeps the approved still wallpaper. Effects are baked into the video, so they scale and crop together at login. To rebake: `python scripts/preview_harbor.py /tmp/nord-harbor.mp4`, review the main video and water/rigging/smoke/tower close-ups, then copy the main video to `settings/sddm/nord-harbor/background.mp4`. See [the authoring notes](nord-harbor/ARTWORK.md).
+
+## Charcoal City
+
 The streetlamp casts a translucent warm spill below its glass. The light widens across the windows and fades down the facade, sharing the lamp's existing flicker. It is composited over the moving cables so they also receive the warm light.
 
 [Watch the final baked background](charcoal-city/background.mp4) — 12 seconds, 1672×942, H.264, about 1.2 MB. The clip shows the animated scene; SDDM draws the login form separately.

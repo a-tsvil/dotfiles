@@ -125,6 +125,66 @@ class ThemeMenuTests(unittest.TestCase):
         self.assertEqual(apply.call_args.args[0], self.home)
         self.assertEqual(apply.call_args.kwargs, {'apply': True, 'theme': 'dracula', 'theme_only': True})
 
+    def test_theme_with_wallpaper_updates_monitors_without_restarting_hyprpaper(self):
+        paper = self.home / '.config/hypr/hyprpaper.conf'
+        paper.parent.mkdir(parents=True)
+        paper.touch()
+        (self.home / '.config/desktop/theme.toml').write_text('palette = "dracula"\n')
+        with patch.dict(os.environ, HYPRLAND_INSTANCE_SIGNATURE='test'), \
+                patch.object(deploy, 'deploy'), \
+                patch.object(shutil, 'which', return_value='/usr/bin/tool'), \
+                patch.object(subprocess, 'run', side_effect=[
+                    subprocess.CompletedProcess([], 0, '', ''),
+                    subprocess.CompletedProcess([], 0, '', ''),
+                    subprocess.CompletedProcess([], 0, '[{"name": "DP-2"}, {"name": "eDP-1"}]', ''),
+                    subprocess.CompletedProcess([], 0, 'ok', ''),
+                    subprocess.CompletedProcess([], 0, 'ok', ''),
+                ]) as run, \
+                patch.object(subprocess, 'Popen') as launch:
+            theme_menu.perform(self.home, '1', 'nord')
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertIn(['pkill', '-USR2', '-x', '-u', str(os.getuid()), 'waybar'], commands)
+        for monitor in ('DP-2', 'eDP-1'):
+            self.assertIn(['hyprctl', 'hyprpaper', 'wallpaper',
+                           monitor + ',' + str(themes.wallpaper('nord')) + ',cover'], commands)
+        launch.assert_not_called()
+
+    def test_live_wallpaper_update_preserves_external_monitor_override(self):
+        paper = self.home / '.config/hypr/hyprpaper.conf'
+        paper.parent.mkdir(parents=True)
+        paper.touch()
+        (self.home / '.config/desktop/theme.toml').write_text('palette = "dracula"\n')
+        (paper.parent / 'hyprpaper.local.conf').write_text(
+            'wallpaper {\n    path = /custom.png\n    monitor = DP-2 # External display\n}\n')
+        with patch.dict(os.environ, HYPRLAND_INSTANCE_SIGNATURE='test'), \
+                patch.object(deploy, 'deploy'), \
+                patch.object(shutil, 'which', return_value='/usr/bin/tool'), \
+                patch.object(subprocess, 'run', side_effect=[
+                    subprocess.CompletedProcess([], 0, '', ''),
+                    subprocess.CompletedProcess([], 0, '', ''),
+                    subprocess.CompletedProcess([], 0, '[{"name": "DP-2"}, {"name": "eDP-1"}]', ''),
+                    subprocess.CompletedProcess([], 1, '', 'Wallpaper unavailable'),
+                ]) as run:
+            message = theme_menu.perform(self.home, '1', 'nord')
+        self.assertEqual(len(run.call_args_list), 4)
+        self.assertTrue(run.call_args.args[0][-1].startswith('eDP-1,'))
+        self.assertIn('Wallpaper unavailable', message)
+
+    def test_reselecting_current_theme_reloads_edited_artwork_from_disk(self):
+        paper = self.home / '.config/hypr/hyprpaper.conf'
+        paper.parent.mkdir(parents=True)
+        paper.touch()
+        with patch.dict(os.environ, HYPRLAND_INSTANCE_SIGNATURE='test'), \
+                patch.object(deploy, 'deploy'), \
+                patch.object(shutil, 'which', return_value='/usr/bin/tool'), \
+                patch.object(subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, 'ok', '')) as run:
+            message = theme_menu.perform(self.home, '1', 'nord')
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertIn(['pkill', '-TERM', '-x', '-u', str(os.getuid()), 'hyprpaper'], commands)
+        self.assertIn(['pidwait', '-x', '-u', str(os.getuid()), 'hyprpaper'], commands)
+        self.assertEqual(commands[-1], ['hyprctl', 'eval', 'hl.exec_cmd("hyprpaper")'])
+        self.assertIn('Theme applied', message)
+
     def test_sync_shows_busy_state_and_prevents_duplicate_jobs_until_worker_finishes(self):
         with patch.object(theme_menu.subprocess, 'Popen') as launch, patch.object(argb, 'sync') as sync:
             output = self.callback(10)

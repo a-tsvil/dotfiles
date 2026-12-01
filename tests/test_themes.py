@@ -1,15 +1,18 @@
 import ast
 import configparser
+import colorsys
 import contextlib
 import io
 from pathlib import Path
 import plistlib
 import shutil
 import subprocess
+import struct
 import sys
 import tempfile
 import tomllib
 import unittest
+import zlib
 from unittest.mock import patch
 
 from scripts import deploy, themes
@@ -25,7 +28,7 @@ class PaletteTests(unittest.TestCase):
         self.assertEqual(colors, themes.BASE)
         for area in ('stow', 'settings'):
             for path in (ROOT / area).rglob('*'):
-                if path.is_file() and path.suffix not in {'.png', '.mp4'}:
+                if path.is_file() and '__pycache__' not in path.parts and path.suffix not in {'.png', '.mp4'}:
                     with self.subTest(path=path):
                         self.assertEqual(themes.render_file(path, colors), path.read_text())
 
@@ -59,6 +62,36 @@ class PaletteTests(unittest.TestCase):
                              ('nord', {'accent': 123}), ('nord', [])]:
             with self.subTest(name=name, colors=colors), self.assertRaises(ValueError):
                 themes.palette(name, colors)
+
+    def test_wallpapers_are_optional(self):
+        self.assertTrue(themes.wallpaper('nord').is_file())
+        self.assertTrue(themes.wallpaper('catppuccin-mocha').is_file())
+        self.assertTrue(themes.wallpaper(themes.DEFAULT).is_file())
+        self.assertIsNone(themes.wallpaper('dracula'))
+
+    def test_presets_use_distinct_dithered_gradients(self):
+        style = ROOT / 'stow/waybar/.config/waybar/style.css'
+        assets = set()
+        for name in themes.PRESETS:
+            filename = 'bar-gradient.png' if name == themes.DEFAULT else 'bar-gradient-' + name + '.png'
+            image = style.parent / 'themes' / filename
+            data = image.read_bytes()
+            self.assertEqual(struct.unpack('>II', data[16:24]), (3840, 96))
+            self.assertIn(filename, themes.render_file(style, themes.palette(name)))
+            if name != themes.DEFAULT:
+                offset, compressed = 8, b''
+                while offset < len(data):
+                    length = struct.unpack('>I', data[offset:offset + 4])[0]
+                    if data[offset + 4:offset + 8] == b'IDAT':
+                        compressed += data[offset + 8:offset + 8 + length]
+                    offset += length + 12
+                left = zlib.decompress(compressed)[1:4]
+                hue, saturation, _ = colorsys.rgb_to_hsv(*left)
+                accent_hue = colorsys.rgb_to_hsv(*themes.rgb(themes.palette(name)['accent']))[0]
+                self.assertLess(min(abs(hue - accent_hue), 1 - abs(hue - accent_hue)), 0.02)
+                self.assertGreater(saturation, 0.45)
+            assets.add(data)
+        self.assertEqual(len(assets), len(themes.PRESETS))
 
 
 @unittest.skipUnless(shutil.which('stow'), 'GNU Stow is required for deployment integration tests')
@@ -94,6 +127,10 @@ class ThemeDeploymentTests(unittest.TestCase):
                         self.assertEqual(config['Colors:View']['BackgroundNormal'],
                                          ','.join(map(str, themes.rgb(themes.palette(name)['background']))))
                 subprocess.run(['luac', '-p', str(self.home / '.config/hypr/hyprland.lua')], check=True)
+                hyprland = (self.home / '.config/hypr/hyprland.lua').read_text()
+                self.assertIn('disable_hyprland_logo = true', hyprland)
+                self.assertIn('disable_splash_rendering = true', hyprland)
+                self.assertIn('background_color = "rgba(' + themes.palette(name)['background'][1:] + 'ff)"', hyprland)
                 self.assertEqual((self.home / '.config/waybar/scripts/calendar-status.py').stat().st_mode & 0o777,
                                  (ROOT / 'stow/waybar/.config/waybar/scripts/calendar-status.py').stat().st_mode & 0o777)
                 self.assertIn('font_family', (self.home / '.config/kitty/kitty.conf').read_text())
@@ -133,6 +170,50 @@ class ThemeDeploymentTests(unittest.TestCase):
             deploy.restore(self.home, backup)
         self.assertEqual((self.home / '.config/waybar/style.css').read_bytes(), before)
         self.assertIsNone(self.install())
+
+    def test_wallpaper_switching_retention_and_restore(self):
+        self.install()
+        paper = self.home / '.config/hypr/hyprpaper.conf'
+        lock = self.home / '.config/hypr/hyprlock.conf'
+        local = self.home / '.config/hypr/hyprpaper.local.conf'
+        local.write_text('wallpaper {\n    monitor = DP-2\n    path = /custom.png\n}\n')
+        backup = self.install(theme='nord', theme_only=True)
+        nord = str(themes.wallpaper('nord'))
+        self.assertIn('path = ' + nord, paper.read_text())
+        self.assertIn('path = ' + nord, lock.read_text())
+        self.assertIn('/custom.png', local.read_text())
+        self.install(theme='dracula', theme_only=True)
+        self.assertIn('path = ' + nord, paper.read_text())
+        self.assertIn('path = ' + nord, lock.read_text())
+        self.assertIsNone(self.install(theme_only=True))
+        self.install()
+        self.assertIn('path = ' + nord, paper.read_text())
+        self.install(theme=themes.DEFAULT, theme_only=True)
+        self.assertIn(str(themes.wallpaper(themes.DEFAULT)), paper.read_text())
+        self.assertIn(str(themes.wallpaper(themes.DEFAULT)), lock.read_text())
+        with contextlib.redirect_stdout(io.StringIO()):
+            deploy.restore(self.home, backup)
+        self.assertIn(str(themes.wallpaper(themes.DEFAULT)), paper.read_text())
+
+    def test_wallpaper_switch_without_waybar_installation(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            deploy.deploy(self.home, ['hypr'], apply=True, theme='nord')
+        self.assertIn(str(themes.wallpaper('nord')), (self.home / '.config/hypr/hyprpaper.conf').read_text())
+        self.assertFalse((self.home / '.config/waybar').exists())
+
+    def test_bundled_monitor_wallpapers_follow_theme_and_restore(self):
+        self.install()
+        local = self.home / '.config/hypr/hyprpaper.local.conf'
+        linked = self.home / '.config/waybar/wallpapers/amber-district-hl2-pixel-weathered-rooftop.png'
+        original = ('# Keep monitor choices\nwallpaper {\n    monitor = DP-2\n    path = ' + str(linked)
+                    + ' # Bundled scene\n}\nwallpaper {\n    monitor = eDP-1\n    path = /custom.png # Personal\n}\n')
+        local.write_text(original)
+        backup = self.install(theme='nord', theme_only=True)
+        self.assertEqual(local.read_text(), original.replace(str(linked), str(themes.wallpaper('nord'))))
+        self.assertIsNone(self.install(theme_only=True))
+        with contextlib.redirect_stdout(io.StringIO()):
+            deploy.restore(self.home, backup)
+        self.assertEqual(local.read_text(), original)
 
     def test_failed_deployment_restores_theme_and_symlinks(self):
         self.install()
