@@ -4,7 +4,7 @@ The current `background.png` matches the desktop's `amber-district-hl2-pixel-wea
 
 The SDDM runtime now plays the fully composited `background.mp4` instead of executing these authoring overlays. This preserves the approved artwork and alignment across screen scales. The camera source clock is accelerated by 1.2× before baking; other animation clocks are unchanged.
 
-Only the final runtime assets are shipped with the theme. Earlier smoke sheets and the short-span cable plate mentioned below are archived locally under `local/sddm-previews/source-artwork/`.
+The repository keeps the final runtime assets and the QML scenes, clean plates and sprite sheets needed to rebake and test them. Earlier smoke sheets, superseded cable plates and preview renders are omitted; historical prompts below record their role during authoring.
 
 ## Smoke pixel cleanup
 
