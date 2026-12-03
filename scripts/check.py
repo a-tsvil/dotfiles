@@ -40,6 +40,8 @@ for path in files:
             parser.read_string(text)
         if text.startswith('#!') and ('bash' in text.splitlines()[0] or '/sh' in text.splitlines()[0]):
             subprocess.run(['bash', '-n', str(path)], check=True)
+        if path.suffix == '.zsh':
+            subprocess.run(['zsh', '-n', str(path)], check=True)
         if path.suffix == '.lua':
             if not shutil.which('luac'):
                 raise RuntimeError('luac is needed to check Lua syntax')

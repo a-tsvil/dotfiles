@@ -72,6 +72,28 @@ class DeploymentTests(unittest.TestCase):
         self.assertIn('personal rules', (self.home / '.config/gtk-3.0/gtk.css').read_text())
         self.assertIsNone(self.run_deploy())
 
+    @unittest.skipUnless(shutil.which('zsh'), 'Zsh is required for shell checks')
+    def test_shell_setup_preserves_zshrc_and_loads(self):
+        original = 'alias personal="echo preserved"\n'
+        (self.home / '.zshrc').write_text(original)
+        with contextlib.redirect_stdout(io.StringIO()):
+            deploy.deploy(self.home, ['shell'], apply=True)
+            self.assertIsNone(deploy.deploy(self.home, ['shell'], apply=True))
+        rc = (self.home / '.zshrc').read_text()
+        self.assertTrue(rc.startswith(original))
+        self.assertEqual(rc.count('. "$HOME/.config/shell/init.zsh"'), 1)
+        # Use a clean home and system PATH to exercise startup without Oh My Zsh or Oh My Posh.
+        env = dict(os.environ, HOME=str(self.home), ZSH=str(self.home / '.oh-my-zsh'),
+                   PATH='/usr/bin:/bin', XDG_CONFIG_HOME=str(self.home / '.config'),
+                   NVM_DIR=str(self.home / '.nvm'), SSH_CONNECTION='test')
+        result = subprocess.run(['zsh', '-fic',
+                                 'source "$HOME/.zshrc"; '
+                                 '[[ "$EDITOR" == vim && "$ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE" == fg=8 ]] '
+                                 '&& (( $+functions[compdef] )) && (( $+aliases[personal] ))'],
+                                env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.home / '.config/shell/prompt.omp.json').is_symlink())
+
     def test_cli_uses_home_and_allows_explicit_override(self):
         other = Path(self.temp.name) / 'other home'
         other.mkdir()

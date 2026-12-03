@@ -150,12 +150,25 @@ Lighting sync is manual only. Deployment and the theme switcher never send light
 | Notifications / lock | Matching Dunst styling and a sharp pixel-art Hyprlock background; existing PAM authentication defaults |
 | Login | [Charcoal City SDDM preset](settings/sddm/README.md) with the complete pixel-art scene baked into a looping video for consistent HiDPI alignment; installed separately with administrator privileges |
 | Kitty | Charcoal Orange with distinct, higher-contrast ANSI hues, 85% background opacity, and IosevkaTerm Nerd Font at 14.5pt |
-| File listings | Orange directories, green executables, underlined symlinks, amber archives, dim logs/backups; only a small shell snippet is sourced |
+| File listings | Orange directories, green executables, underlined symlinks, amber archives, dim logs/backups; shared Zsh setup, autosuggestions, fzf integration, and a bundled Oh My Posh prompt |
 | Fastfetch | Standard information modules; colors inherit Kitty's palette |
 | GTK / Qt / KDE | Appearance entries are merged into existing settings. The explicit KDE `UiSettings/ColorScheme` prevents Dolphin from falling back to Breeze Light |
 | Codex | Custom `charcoal-orange.tmTheme` and only the `tui.theme` setting; other Codex settings are preserved |
 
-The original laptop's display EDID/serial, Intel-specific overrides, hard-coded DPI, work apps, credentials, bookmarks, histories, generated plugin directories, backups, and obsolete wallpaper variants are excluded. The repo contains no full Zsh or Codex configuration.
+The original laptop's display EDID/serial, Intel-specific overrides, hard-coded DPI, work apps, credentials, bookmarks, histories, generated plugin directories, backups, and obsolete wallpaper variants are excluded. The repo contains no full Codex configuration; personal Zsh exports and credentials stay local.
+
+## Terminal and shell
+
+Kitty settings and colors live in `stow/kitty/.config/kitty/`. The `shell` component also includes shared Zsh settings and an explicit Oh My Posh default-style prompt in `stow/shell/.config/shell/`.
+
+```sh
+python3 scripts/deploy.py --only kitty shell       # Preview
+python3 scripts/deploy.py --only kitty shell --apply
+```
+
+Deployment backs up and preserves existing `.zshrc` content, appending a source line for `~/.config/shell/init.zsh`. New terminals load the shared setup. Machine-specific exports, credentials, and development paths belong in the local `.zshrc`.
+
+Install Oh My Zsh at `~/.oh-my-zsh` and put `oh-my-posh` on `PATH` to reproduce the framework and prompt. These are not vendored or installed by deployment. Optional Arch packages `zsh-autosuggestions`, `fzf`, and `nvm` enable the corresponding integrations. The setup also supports the existing Oh My Zsh custom autosuggestions plugin. Missing integrations are skipped; completion, editor preferences, aliases, and file-listing colors still load. The prompt uses Nerd Font glyphs supplied by the Kitty font package. Desktop palette changes update terminal colors; the prompt keeps its bundled colors.
 
 ## Local hardware overrides
 

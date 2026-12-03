@@ -174,9 +174,9 @@ def deploy(home, selected, apply=False, theme=None, colors=None, theme_only=Fals
     if 'shell' in selected and not theme_only:
         path = home / '.zshrc'
         text = read(path)
-        line = '[ ! -r "$HOME/.config/shell/colors.sh" ] || . "$HOME/.config/shell/colors.sh"'
+        line = '[ ! -r "$HOME/.config/shell/init.zsh" ] || . "$HOME/.config/shell/init.zsh"'
         if line not in text:
-            content(path, text.rstrip() + '\n\n# Charcoal Orange file-listing colors.\n' + line + '\n')
+            content(path, text.rstrip() + '\n\n# Shared Zsh settings and prompt.\n' + line + '\n')
     # Never follow a directory symlink into another dotfiles repository.
     for path in operations:
         for parent in path.parents:
