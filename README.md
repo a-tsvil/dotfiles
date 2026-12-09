@@ -33,7 +33,7 @@ python3 scripts/deploy.py --home "/path/to/home" --apply
 
 Run as the target user, without `sudo`. Runtime scripts resolve that session's `$HOME`. Files use the standard `~/.config`, `~/.local/share`, and `~/.local/state` layout; custom XDG base directories are not currently supported. Generated paths in Qt, Dunst, and Hyprpaper settings use the selected home. Redeploy after moving the home or checkout.
 
-Review [optional packages](packages/optional-arch.txt) for Dolphin, Fastfetch, Bluetooth, power profiles, screenshots, brightness keys, and recording. Install the ones this machine needs. `gpu-screen-recorder` availability depends on the repositories configured on the target.
+Review [optional packages](packages/optional-arch.txt) for Dolphin, Fastfetch, Bluetooth, power profiles, screenshots, brightness keys, recording, and [Firefox theme syncing](#automatic-firefox-colors). Install the ones this machine needs. `gpu-screen-recorder` availability depends on the repositories configured on the target.
 
 The installer does not install packages, enable services, restart applications, or reload the compositor. It assumes NetworkManager and a working PipeWire/WirePlumber audio session already exist. Enable `NetworkManager`, Bluetooth, or `power-profiles-daemon` as appropriate for that machine. Avoid running two notification daemons or two copies of Waybar from different autostart mechanisms.
 
@@ -54,17 +54,38 @@ Copy the border/rounding settings from `stow/hypr/.config/hypr/hyprland.lua` int
 
 ## Themes
 
-The existing **Charcoal Orange** look remains the default. Five additional dark palettes are included:
+**Charcoal Orange** is the default desktop palette. Each preset has a suggested Firefox theme.
 
-| Preset | Background | Accent | Palette source |
-| --- | --- | --- | --- |
-| `catppuccin-mocha` | `#1e1e2e` | `#cba6f7` | [Catppuccin](https://github.com/catppuccin/palette) |
-| `dracula` | `#282a36` | `#bd93f9` | [Dracula](https://github.com/dracula/dracula-theme) |
-| `gruvbox-dark` | `#282828` | `#fe8019` | [Gruvbox](https://github.com/morhetz/gruvbox) |
-| `nord` | `#2e3440` | `#88c0d0` | [Nord](https://www.nordtheme.com/docs/colors-and-palettes/) |
-| `tokyo-night` | `#1a1b26` | `#7aa2f7` | [Tokyo Night](https://github.com/folke/tokyonight.nvim) |
+| Preset | Background | Accent | Palette source | Firefox theme |
+| --- | --- | --- | --- | --- |
+| `charcoal-orange` | `#0a0b0b` | `#ff6a00` | [Charcoal Orange](themes/charcoal-orange.toml) | [Matte Black (Orange)](https://addons.mozilla.org/en-US/firefox/addon/matte-black-orange/) (approximate) |
+| `catppuccin-mocha` | `#1e1e2e` | `#cba6f7` | [Catppuccin](https://github.com/catppuccin/palette) | [Catppuccin Mocha – Mauve](https://addons.mozilla.org/en-US/firefox/addon/catppuccin-mocha-mauve-git/) |
+| `dracula` | `#282a36` | `#bd93f9` | [Dracula](https://github.com/dracula/dracula-theme) | [Dracula Dark Theme](https://addons.mozilla.org/en-US/firefox/addon/dracula-dark-colorscheme/) |
+| `gruvbox-dark` | `#282828` | `#fe8019` | [Gruvbox](https://github.com/morhetz/gruvbox) | [Gruvbox Dark by Snowhawk](https://addons.mozilla.org/en-US/firefox/addon/snowhawk-gruvbox-dark/) |
+| `nord` | `#2e3440` | `#88c0d0` | [Nord](https://www.nordtheme.com/docs/colors-and-palettes/) | [Nord by dragonejt](https://addons.mozilla.org/en-US/firefox/addon/nord-firefox/) |
+| `tokyo-night` | `#1a1b26` | `#7aa2f7` | [Tokyo Night](https://github.com/folke/tokyonight.nvim) | [Tokyo Night – Night by RobberFox](https://addons.mozilla.org/en-US/firefox/addon/tokyo-night-night/) |
 
-These are desktop adaptations of the source palettes, with derived shades for surfaces, selection, and diff backgrounds. Some muted colors are brightened for readability.
+The five additional desktop presets adapt their source palettes with derived shades for surfaces, selection, and diff backgrounds. Some muted colors are brightened for readability.
+
+To apply a theme, open its link in Firefox and click **Install Theme**. Switch between installed themes under **Extensions and Themes → Themes** in Firefox.
+
+### Automatic Firefox colors
+
+On Linux, the Pywalfox extension generates a Firefox theme from the active desktop palette, including custom color overrides. Install it in every Firefox profile where you want automatic colors. After setup, both the Waybar selector and `scripts/theme.py` refresh Firefox while it is open. The six theme links above are for manual selection.
+
+Install the prerequisites and register the bridge from the dotfiles checkout.
+
+```sh
+sudo pacman -Syu --needed firefox uv
+uv tool install pywalfox
+python3 scripts/deploy.py --only firefox --apply
+```
+
+In the Firefox profile you use, install the [Pywalfox Firefox add-on](https://addons.mozilla.org/en-US/firefox/addon/pywalfox/). In Pywalfox, select **Dark**, click **Fetch Pywal colors**, and enable automatic color fetching on startup so changes made while Firefox was closed apply when it opens.
+
+The registration uses a private palette cache under `~/.local/state/dotfiles/firefox/`. Deployment preserves an existing Pywalfox registration and reports the conflict if you try to opt in over it.
+
+### Applying desktop themes
 
 Choose a theme during deployment:
 

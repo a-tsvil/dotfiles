@@ -12,3 +12,5 @@ openrgb
 fzf
 nvm
 zsh-autosuggestions
+firefox
+uv

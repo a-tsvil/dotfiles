@@ -43,9 +43,8 @@ def perform(home, action, selected=None):
             if selected not in themes.PRESETS:
                 raise ValueError('Invalid theme selection')
             errors = io.StringIO()
-            components = sorted(p.name for p in (deploy.ROOT / 'stow').iterdir() if p.is_dir()) + ['dunst']
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
-                deploy.deploy(home, components, apply=True, theme=selected, theme_only=True)
+                deploy.deploy(home, deploy.components(), apply=True, theme=selected, theme_only=True)
             message = 'Theme applied. Reopen applications as needed.'
             if errors.getvalue():
                 message += '\n' + errors.getvalue().strip()

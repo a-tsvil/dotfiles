@@ -15,8 +15,9 @@ import tempfile
 import tomllib
 
 if __package__:
-    from . import themes
+    from . import firefox_theme, themes
 else:
+    import firefox_theme
     import themes
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,7 +76,11 @@ def exists(path):
     return path.exists() or path.is_symlink()
 
 
-def deploy(home, selected, apply=False, theme=None, colors=None, theme_only=False):
+def components():
+    return sorted([path.name for path in (ROOT / 'stow').iterdir() if path.is_dir()] + ['dunst', 'firefox'])
+
+
+def deploy(home, selected, apply=False, theme=None, colors=None, theme_only=False, *, enable_firefox=False):
     home = home.expanduser().resolve()
     if not home.is_dir():
         raise ValueError('Target home directory does not exist: ' + str(home))
@@ -103,6 +108,21 @@ def deploy(home, selected, apply=False, theme=None, colors=None, theme_only=Fals
             content(path, (ROOT / 'examples' / source).read_text())
 
     content(home / '.config/desktop/theme.toml', preferences)
+    sync_firefox = False
+    if 'firefox' in selected:
+        sync_firefox = firefox_theme.registered(home)
+        if enable_firefox and not theme_only:
+            manifest = home / firefox_theme.MANIFEST
+            if not sync_firefox and exists(manifest):
+                raise ValueError(f'Firefox already has a Pywalfox registration at {manifest}')
+            host = home / firefox_theme.HOST
+            content(host, firefox_theme.HOST_SCRIPT)
+            modes[host] = 0o700
+            content(manifest, firefox_theme.manifest(home))
+            sync_firefox = True
+        if sync_firefox:
+            content(home / firefox_theme.COLORS,
+                    firefox_theme.colors_json(palette, wallpaper or themes.wallpaper(themes.DEFAULT)))
     stow_packages = [name for name in selected if (ROOT / 'stow' / name).is_dir()]
     for name in stow_packages:
         package = ROOT / 'stow' / name
@@ -189,6 +209,8 @@ def deploy(home, selected, apply=False, theme=None, colors=None, theme_only=Fals
     for path, (kind, _) in operations.items():
         print(f'{kind:5} {relative(path)}' + (' (back up existing)' if exists(path) else ''))
     if not operations:
+        if apply and sync_firefox:
+            firefox_theme.refresh(home)
         print('Already up to date.')
         return None
     if not apply:
@@ -235,6 +257,8 @@ def deploy(home, selected, apply=False, theme=None, colors=None, theme_only=Fals
     except BaseException:
         restore(home, backup, quiet=True)
         raise
+    if sync_firefox:
+        firefox_theme.refresh(home)
     print('Installed. Backup:', backup)
     print('Theme:', theme or tomllib.loads(preferences)['palette'])
     if not theme_only:
@@ -269,11 +293,13 @@ def restore(home, backup, quiet=False):
             else:
                 shutil.copy2(saved, target)
     if not quiet:
+        if any(Path(record['path']) == firefox_theme.COLORS for record in records) and firefox_theme.registered(home):
+            firefox_theme.refresh(home)
         print('Restored original files from', backup)
 
 
 def main(theme_only=False):
-    available = sorted([path.name for path in (ROOT / 'stow').iterdir() if path.is_dir()] + ['dunst'])
+    available = components()
     parser = argparse.ArgumentParser(description='Switch colors in installed components.' if theme_only else __doc__)
     parser.add_argument('--apply', action='store_true', help='Make changes; default is a read-only preview')
     parser.add_argument('--home', type=Path, default=Path.home(), help='Target home directory (default: $HOME); no fixed username or checkout path')
@@ -294,7 +320,13 @@ def main(theme_only=False):
         restore(args.home, args.restore)
     else:
         colors = {role: getattr(args, role) for role in ('accent', 'background', 'foreground') if getattr(args, role) is not None}
-        deploy(args.home, args.only or available, args.apply, args.theme, colors, theme_only)
+        enable_firefox = not theme_only and bool(args.only and 'firefox' in args.only)
+        deploy(args.home, args.only or available, args.apply, args.theme, colors, theme_only,
+               enable_firefox=enable_firefox)
+        if enable_firefox and args.apply:
+            print('Firefox syncing requires the Pywalfox extension in your Firefox profile.')
+            print(firefox_theme.ADDON_URL)
+            print('In Pywalfox, select Dark and click Fetch Pywal colors.')
 
 
 def cli(theme_only=False):
