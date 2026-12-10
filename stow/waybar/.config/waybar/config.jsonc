@@ -24,7 +24,6 @@
       "tray",
       "custom/language",
       "pulseaudio",
-      "custom/network",
       "power-profiles-daemon",
       "custom/calendar",
       "clock#time",
@@ -140,6 +139,7 @@
     "custom/battery": {
       "exec": "\"$HOME/.config/waybar/scripts/battery-status.sh\"",
       "interval": 30,
+      "hide-empty-text": true,
       "exec-on-event": false
     },
     "custom/recorder": {

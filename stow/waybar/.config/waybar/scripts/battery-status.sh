@@ -5,11 +5,20 @@ set -u
 host_config="$HOME/.config/desktop/host.env"
 # shellcheck source=/dev/null
 [ ! -r "$host_config" ] || source "$host_config"
+
+read_value() {
+  local path="$1"
+  if [ -r "$path" ]; then
+    sed -n '1p' "$path"
+  fi
+}
+
 battery_name="${1:-${BATTERY_NAME:-}}"
 if [ -z "$battery_name" ]; then
   for supply in /sys/class/power_supply/*; do
     [ -r "$supply/type" ] || continue
-    if [ "$(cat "$supply/type")" = "Battery" ]; then
+    [ "$(read_value "$supply/scope")" != "Device" ] || continue
+    if [ "$(read_value "$supply/type")" = "Battery" ]; then
       battery_name="${supply##*/}"
       break
     fi
@@ -19,13 +28,6 @@ battery_dir="/sys/class/power_supply/${battery_name:-not-present}"
 
 print_block() {
   printf '%s\n%s\n%s\n' "$1" "$2" "$3"
-}
-
-read_value() {
-  local path="$1"
-  if [ -r "$path" ]; then
-    sed -n '1p' "$path"
-  fi
 }
 
 detect_ac_state() {

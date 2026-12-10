@@ -70,7 +70,13 @@ esac
         self.assertIn('BAT3', lines[1])
         self.assertEqual(lines[2], 'charging')
 
-    def test_desktop_without_battery(self):
-        _, script = self.battery_script()
+    def test_desktop_with_only_peripheral_battery(self):
+        supply, script = self.battery_script()
+        battery = supply / 'hidpp_battery_0'
+        battery.mkdir()
+        for name, text in [('type', 'Battery'), ('scope', 'Device'), ('capacity', '72'), ('status', 'Discharging')]:
+            (battery / name).write_text(text + '\n')
         result = subprocess.run(['bash', str(script)], env=self.env, text=True, capture_output=True, check=True)
         self.assertEqual(result.stdout.splitlines(), ['', 'No battery detected', 'missing'])
+        result = subprocess.run(['bash', str(script), battery.name], env=self.env, text=True, capture_output=True, check=True)
+        self.assertIn('72%', result.stdout.splitlines()[0])

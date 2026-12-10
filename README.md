@@ -52,6 +52,22 @@ python3 scripts/deploy.py --only waybar kitty rofi dunst gtk qt kde shell codex 
 
 Copy the border/rounding settings from `stow/hypr/.config/hypr/hyprland.lua` into that machine's compositor config as needed. Its existing keybindings should invoke `~/.config/hypr/scripts/rofi-current-workspace drun` for Super+Space, or call Rofi with `-theme ~/.config/waybar/themes/launcher.rasi`. Set `QT_STYLE_OVERRIDE=Fusion` and `QT_QPA_PLATFORMTHEME=qt6ct` in that session to use the Qt palette. The `rofi` package supplies the launcher helper; the `hypr` package supplies those environment settings when selected.
 
+## Zsh profile
+
+The shell package includes an opt-in Zsh profile with the Oh My Zsh Git plugin and Powerlevel10k. After deploying, install the two projects and source the profile from your existing `~/.zshrc`.
+
+```sh
+git clone --depth=1 https://github.com/ohmyzsh/ohmyzsh.git ~/.oh-my-zsh
+git clone --depth=1 https://github.com/romkatv/powerlevel10k.git ~/.local/share/powerlevel10k
+```
+
+```zsh
+# ~/.zshrc
+source "$HOME/.config/shell/zsh-profile.zsh"
+```
+
+Use `chsh -s /usr/bin/zsh` to make Zsh your login shell. Run `p10k configure` to save your prompt preferences to `~/.p10k.zsh`.
+
 ## Themes
 
 **Charcoal Orange** is the default desktop palette. Each preset has a suggested Firefox theme.
