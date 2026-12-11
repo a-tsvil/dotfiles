@@ -86,8 +86,8 @@ def perform(home, action, selected=None):
                         if result.returncode or 'error' in (result.stdout + result.stderr).lower():
                             message += '\nWallpaper update failed: ' + (result.stderr or result.stdout).strip()
         elif action == '10':
-            argb.sync(colors)
-            message = 'Current accent sent to OpenRGB. Lighting changes only when you sync.'
+            argb.sync(home, colors)
+            message = 'Current accent sent to OpenRGB and saved for next login.'
         elif action == '11':
             if not shutil.which('openrgb'):
                 raise ValueError('Install OpenRGB to open the ARGB manager: sudo pacman -S openrgb')
@@ -190,6 +190,7 @@ def main():
     parser.add_argument('--status', action='store_true', help='Print Waybar JSON')
     parser.add_argument('--script', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--worker', choices=('1', '10'), help=argparse.SUPPRESS)
+    parser.add_argument('--argb-lifecycle', choices=('restore', 'off'), help=argparse.SUPPRESS)
     parser.add_argument('--state', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('selected', nargs='?', help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -197,8 +198,10 @@ def main():
     try:
         if args.status:
             name, _ = current(home)
-            hint = 'Sync the current accent to OpenRGB once' if shutil.which('openrgb') else 'OpenRGB is not installed'
+            hint = 'Sync and save the current accent in OpenRGB' if shutil.which('openrgb') else 'OpenRGB is not installed'
             print(json.dumps({'text': '󰏘', 'tooltip': f'Theme: {name}\n{hint}'}))
+        elif args.argb_lifecycle:
+            argb.lifecycle(home, args.argb_lifecycle)
         elif args.script or args.worker:
             if args.state is None:
                 parser.error('--state is required for menu callbacks')
@@ -212,7 +215,7 @@ def main():
         print('Theme selector:', error, file=sys.stderr)
         if args.status:
             print(json.dumps({'text': '󰏘', 'tooltip': str(error), 'class': 'error'}))
-        elif shutil.which('notify-send'):
+        elif not args.argb_lifecycle and shutil.which('notify-send'):
             subprocess.run(['notify-send', 'Theme selector', str(error)], check=False)
         return 1
     return 0

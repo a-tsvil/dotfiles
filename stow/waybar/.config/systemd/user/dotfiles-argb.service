@@ -1,0 +1,13 @@
+[Unit]
+Description=Restore saved desktop lighting and turn it off at shutdown
+ConditionPathIsExecutable=/usr/bin/openrgb
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=-/usr/bin/python3 "%h/.config/waybar/scripts/theme-menu.py" --argb-lifecycle restore
+ExecStop=/usr/bin/python3 "%h/.config/waybar/scripts/theme-menu.py" --argb-lifecycle off
+TimeoutStopSec=45s
+
+[Install]
+WantedBy=default.target

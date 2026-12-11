@@ -44,14 +44,15 @@ class ThemeMenuTests(unittest.TestCase):
             theme_menu.script(self.home, self.state, selected)
         return output.getvalue()
 
-    def test_sync_sends_saved_accent_once_per_press_without_enabling_automatic_sync(self):
+    def test_sync_saves_current_accent_only_when_pressed(self):
         with patch.object(argb, 'sync') as sync:
             theme_menu.perform(self.home, '10')
             output = self.callback(0)
             self.assertEqual(sync.call_count, 1)
             theme_menu.perform(self.home, '10')
         self.assertEqual(sync.call_count, 2)
-        self.assertEqual(sync.call_args.args[0]['accent'], '#123456')
+        self.assertEqual(sync.call_args.args[0], self.home)
+        self.assertEqual(sync.call_args.args[1]['accent'], '#123456')
         self.assertFalse(self.preference.exists())
         self.assertNotIn('Automatic ARGB sync', output)
 
@@ -247,6 +248,8 @@ class ThemeMenuTests(unittest.TestCase):
     def test_status_works_from_deployed_link_in_alternate_home(self):
         with contextlib.redirect_stdout(io.StringIO()):
             deploy.deploy(self.home, ['waybar'], apply=True)
+        service = self.home / '.config/systemd/user' / argb.SERVICE
+        self.assertTrue(service.is_symlink())
         self.preference.touch()
         helper = self.home / '.config/waybar/scripts/theme-menu.py'
         result = subprocess.run([sys.executable, str(helper), '--status'],
@@ -277,17 +280,17 @@ class ARGBTests(unittest.TestCase):
                     subprocess.CompletedProcess([], 0, devices, ''),
                     subprocess.CompletedProcess([], 0, '', ''),
                 ]) as run:
-            argb.sync(themes.palette('nord', {'accent': '#123456'}))
-            self.assertEqual(run.call_args_list[0].args[0], ['openrgb', '--list-detailed'])
+            argb.apply('#123456')
+            self.assertEqual(run.call_args_list[0].args[0], ['openrgb', '--noautoconnect', '--list-detailed'])
             self.assertEqual(run.call_args.args[0], [
-                'openrgb', '--device', '0', '--mode', 'Direct', '--color', '123456',
+                'openrgb', '--noautoconnect', '--device', '0', '--mode', 'Direct', '--color', '123456',
                 '--device', '1', '--mode', 'Static', '--color', '123456',
             ])
 
     def test_direct_is_preferred_over_static(self):
         with patch.object(argb.shutil, 'which', return_value='/usr/bin/openrgb'), \
                 patch.object(argb, 'run', side_effect=['0: Device\n  Modes: [Static] Direct\n', '']) as run:
-            argb.sync(themes.BASE)
+            argb.apply(themes.BASE['accent'])
         self.assertIn('Direct', run.call_args.args[0])
 
     def test_missing_modes_or_devices_do_not_change_colors(self):
@@ -297,8 +300,43 @@ class ARGBTests(unittest.TestCase):
                     patch.object(argb.shutil, 'which', return_value='/usr/bin/openrgb'), \
                     patch.object(argb, 'run', return_value=devices) as run, \
                     self.assertRaisesRegex(ValueError, message):
-                argb.sync(themes.BASE)
-            run.assert_called_once_with(['--list-detailed'])
+                argb.apply(themes.BASE['accent'])
+            run.assert_called_once_with(['--list-detailed'], 60)
+
+    def test_shutdown_prefers_off_and_blacks_out_other_supported_devices(self):
+        devices = ('0: Motherboard\n  Modes: [Direct] Off\n'
+                   '1: Memory\n  Modes: Direct\n'
+                   '2: Accessory\n  Modes: Rainbow\n')
+        with patch.object(argb.shutil, 'which', return_value='/usr/bin/openrgb'), \
+                patch.object(argb, 'run', side_effect=[devices, '']) as run, \
+                self.assertRaisesRegex(ValueError, 'Accessory'):
+            argb.apply('#000000', off=True)
+        self.assertEqual(run.call_args.args, ([
+            '--device', '0', '--mode', 'Off',
+            '--device', '1', '--mode', 'Direct', '--color', '000000',
+        ], 15))
+
+    def test_saved_color_survives_shutdown_and_failed_resync(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            with patch.object(argb, 'systemctl') as systemctl, patch.object(argb, 'apply') as apply:
+                argb.lifecycle(home, 'restore')
+                argb.lifecycle(home, 'off')
+                apply.assert_not_called()
+                argb.sync(home, {'accent': '#123456'})
+                path = home / argb.SAVED_ACCENT
+                self.assertEqual(path.read_text().strip(), '#123456')
+                self.assertEqual([call.args for call in systemctl.call_args_list],
+                                 [('enable', '--now'), ('is-active',)])
+                argb.lifecycle(home, 'off')
+                apply.assert_called_with('#000000', off=True)
+                self.assertEqual(path.read_text().strip(), '#123456')
+                argb.lifecycle(home, 'restore')
+                apply.assert_called_with('#123456')
+                apply.side_effect = ValueError('Device access denied')
+                with self.assertRaisesRegex(ValueError, 'Device access denied'):
+                    argb.sync(home, {'accent': '#abcdef'})
+                self.assertEqual(path.read_text().strip(), '#123456')
 
     def test_command_errors_include_zero_exit_code_errors(self):
         for result, message in [(subprocess.CompletedProcess([], 1, '', 'Device access denied'), 'Device access denied'),
@@ -310,4 +348,4 @@ class ARGBTests(unittest.TestCase):
     def test_missing_openrgb_has_actionable_error(self):
         with patch.object(argb.shutil, 'which', return_value=None), \
                 self.assertRaisesRegex(ValueError, 'Install OpenRGB'):
-            argb.sync(themes.BASE)
+            argb.apply(themes.BASE['accent'])

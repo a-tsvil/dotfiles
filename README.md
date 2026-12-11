@@ -167,14 +167,14 @@ Applications are not restarted automatically. Reload Hyprland, restart Waybar an
 
 The palette button beside Waybar's lock opens a theme selector with the current theme highlighted. Each preset name previews its own accent color. Selecting a preset applies it to installed components and reloads Hyprland in an active Hyprland session. Waybar watches its stylesheet; other applications may need reopening. The same menu window stays open, with two fixed ARGB buttons below the list:
 
-- **Sync once** (Alt+S) sends the current accent, including local color overrides, to OpenRGB once. Theme changes leave the hardware lighting alone until you press this button again.
+- **Sync & save** (Alt+S) sends the current accent, including local color overrides, to OpenRGB and remembers it for future logins. Theme changes leave the hardware lighting alone until you press this button again.
 - **Manage** (Alt+M) opens OpenRGB's GUI for manual lighting management. Both buttons are grayed out and unavailable when OpenRGB is not installed.
 
 Theme changes and sync run in the background while the menu shows a busy indicator. Further changes are ignored until the operation finishes; its result or error appears in the menu. The sync button's border highlights while busy. Closing the menu lets an already requested operation finish.
 
 Install the optional `openrgb` package on machines with lighting. Verify your devices in OpenRGB first; Linux hardware access requires the appropriate [udev permissions](https://openrgb.org/udev.html). Sync applies one solid accent color to all detected devices, choosing each device's Direct mode or falling back to Static. Devices without either mode are reported before colors are changed. The selector reports command failures without undoing the desktop theme. It never invokes `sudo` or changes fan speeds.
 
-Lighting sync is manual only. Deployment and the theme switcher never send lighting commands, including on machines with an old `~/.config/desktop/argb-sync` flag. No lighting service or login hook is installed.
+Deploy the Waybar package with `python3 scripts/deploy.py --apply --only waybar` to install the user service. **Sync & save** enables it and records the last successfully synced accent in `~/.local/state/dotfiles/argb-accent`. The service restores that accent at login and turns the lighting off when the user session service stops, including at a normal shutdown. Devices with an Off mode use it, and other supported devices receive black. To turn off lighting and disable its restoration at login, run `systemctl --user disable --now dotfiles-argb.service`.
 
 ## What is shared
 

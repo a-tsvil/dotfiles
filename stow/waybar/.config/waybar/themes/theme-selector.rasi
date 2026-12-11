@@ -14,13 +14,22 @@ listview {
     expand: false;
 }
 
+textbox-argb-heading {
+    content: "RGB lighting";
+    expand: false;
+    width: 112px;
+    font: "JetBrains Mono Bold 14px";
+    text-color: @foreground;
+    vertical-align: 0.5;
+}
+
 argb-actions {
     orientation: horizontal;
     expand: false;
     spacing: 8px;
     padding: 12px 1px 6px;
     border: 1px 0 0;
-    children: [ button-sync, button-manager ];
+    children: [ textbox-argb-heading, button-sync, button-manager ];
 }
 
 button-sync, button-manager {
@@ -30,17 +39,18 @@ button-sync, button-manager {
     border-radius: 4px;
     background-color: @selection;
     text-color: @accent;
+    font: "JetBrains Mono 13px";
     horizontal-align: 0.5;
     vertical-align: 0.5;
     cursor: pointer;
 }
 
 button-sync {
-    content: "Sync once · Alt+S";
+    content: "Sync & save\nAlt+S";
     action: "kb-custom-1";
 }
 
 button-manager {
-    content: "Manage · Alt+M";
+    content: "Manage\nAlt+M";
     action: "kb-custom-2";
 }
